@@ -14,8 +14,8 @@ A phone app with its own phone layout and two tabs at the bottom:
 It signs in to Garmin itself, so it needs no computer, server or GitHub sync. It keeps the
 **last 12 months** of activities and the last 3 months of sleep and health data on the phone.
 Your daily routine and weekly goals come from `backend/routine.json` and `backend/goals.json`,
-built into the app: change them there and the next APK picks them up. Sync now, Google
-Calendar and Sign out are under the **⋯** sync button at the top right. Tap a point or bar in a
+built into the app: change them there and the next APK picks them up. Appearance (System, Light or
+Dark), Sync now, Google Calendar and Sign out are under the **⋯** sync button at the top right. Tap a point or bar in a
 chart to see its details. (The desktop version is unchanged.)
 
 ## Install

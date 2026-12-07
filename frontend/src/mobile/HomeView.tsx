@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { WeeklyChecklist } from "../components/WeeklyChecklist";
-import { addDays, clock, duration, isoDay, km, KIND_EMOJI, oneWord, parseDay, SPORT_LABEL, titleCase } from "../format";
+import { addDays, clock, duration, isoDay, km, oneWord, parseDay, SPORT_LABEL, titleCase } from "../format";
 import type { Activity, CalEvent, DayPlan, Readiness, SleepNight, Sport, Week } from "../types";
 import type { FitnessSection } from "./FitnessView";
+import { Icon } from "./icons";
 import type { Upcoming } from "./PhoneApp";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -12,7 +13,7 @@ function mondayOf(d: Date): Date {
   return addDays(d, -((d.getDay() + 6) % 7));
 }
 
-type Chip = { key: string; label: string; color: string; emoji?: string; done?: boolean; time?: string };
+type Chip = { key: string; label: string; color: string; kind?: Sport | "study"; done?: boolean; time?: string };
 
 /** What a day block shows: calendar events, with workouts you did ticked off. */
 function chipsFor(day: string, events: CalEvent[], acts: Activity[]): Chip[] {
@@ -21,14 +22,14 @@ function chipsFor(day: string, events: CalEvent[], acts: Activity[]): Chip[] {
   const chips: Chip[] = events
     .filter((e) => e.start.slice(0, 10) <= day && (e.all_day ? e.end.slice(0, 10) > day : e.start.slice(0, 10) === day))
     .map((e) => {
-      const kind = e.sport ?? (e.category === "study" ? "study" : null);
+      const kind: Sport | "study" | null = e.sport ?? (e.category === "study" ? "study" : null);
       const match = e.sport ? dayActs.find((a) => a.sport === e.sport && !used.has(a.id)) : undefined;
       if (match) used.add(match.id);
       return {
         key: e.id,
         label: kind ? oneWord(e.title, kind) : e.title,
         color: e.sport ? `var(--sport-${e.sport})` : `var(--cat-${e.category})`,
-        emoji: kind ? KIND_EMOJI[kind] : undefined,
+        kind: kind ?? undefined,
         done: !!match,
         time: e.all_day ? "" : clock(e.start),
       };
@@ -36,7 +37,7 @@ function chipsFor(day: string, events: CalEvent[], acts: Activity[]): Chip[] {
     .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
   for (const a of dayActs) {
     if (used.has(a.id)) continue;
-    chips.push({ key: `a${a.id}`, label: SPORT_LABEL[a.sport], color: `var(--sport-${a.sport})`, emoji: KIND_EMOJI[a.sport], done: true, time: clock(a.start) });
+    chips.push({ key: `a${a.id}`, label: SPORT_LABEL[a.sport], color: `var(--sport-${a.sport})`, kind: a.sport, done: true, time: clock(a.start) });
   }
   return chips;
 }
@@ -105,29 +106,29 @@ export function HomeView({
 
   return (
     <div className="ph-stack">
-      <div className="ph-tiles">
-        <button className="ph-tile" onClick={() => onOpen("sleep")}>
-          <span className="lbl">Sleep</span>
-          <span className="val">{sleptToday?.score ?? "—"}</span>
-          <span className="sub">{sleptToday ? duration(sleptToday.duration_s) : "no data yet"}</span>
+      <section className="card ph-summary">
+        <button className={`ph-sum-top band-${score?.band ?? "none"}`} onClick={() => onOpen("readiness")}>
+          <Ring value={score?.value ?? null} />
+          <span className="ph-sum-text">
+            <span className="lbl">Readiness</span>
+            <span className="head">{score?.label ?? "No score yet"}</span>
+            {readiness?.alerts[0] && <span className="alert">{readiness.alerts[0].title}</span>}
+          </span>
+          <Icon name="chevron" size={18} className="ph-chev" />
         </button>
-        <button className={`ph-tile band-${score?.band ?? "none"}`} onClick={() => onOpen("readiness")}>
-          <span className="lbl">Readiness</span>
-          <span className="val">{score?.value ?? "—"}</span>
-          <span className="sub">{score?.label ?? "—"}</span>
+        <button className="ph-sum-stats" onClick={() => onOpen("sleep")}>
+          <Stat label="Sleep" value={sleptToday?.score} sub={sleptToday ? duration(sleptToday.duration_s) : "—"} />
+          <Stat label="Body battery" value={sleptToday?.body_battery_wake} sub="at wake" />
+          <Stat label="HRV" value={sleptToday?.hrv?.last_night ?? sleptToday?.avg_hrv} sub={sleptToday?.hrv?.status ? titleCase(sleptToday.hrv.status) : "ms"} />
+          <Stat label="Resting HR" value={sleptToday?.resting_hr} sub="bpm" />
         </button>
-        <button className="ph-tile" onClick={() => onOpen("sleep")}>
-          <span className="lbl">Body battery</span>
-          <span className="val">{sleptToday?.body_battery_wake ?? "—"}</span>
-          <span className="sub">at wake</span>
-        </button>
-      </div>
+      </section>
 
       <section className="card ph-week">
         <div className="ph-week-head">
-          <button className="ph-arrow" onClick={() => shiftWeek(-1)} aria-label="Previous week">‹</button>
+          <button className="ph-arrow back" onClick={() => shiftWeek(-1)} aria-label="Previous week"><Icon name="chevron" size={18} /></button>
           <h2>{rangeLabel}</h2>
-          <button className="ph-arrow" onClick={() => shiftWeek(1)} aria-label="Next week">›</button>
+          <button className="ph-arrow" onClick={() => shiftWeek(1)} aria-label="Next week"><Icon name="chevron" size={18} /></button>
         </div>
         <div className="ph-days">
           {days.map((d, i) => {
@@ -138,8 +139,8 @@ export function HomeView({
                 <span className="dn">{parseDay(d).getDate()}</span>
                 <span className="chips">
                   {chips.slice(0, 3).map((c) => (
-                    <span key={c.key} className={`ph-chip ${c.done ? "done" : ""}`} style={{ "--c": c.color } as React.CSSProperties}>
-                      {c.emoji ?? ""}{c.emoji ? "" : c.label}
+                    <span key={c.key} className={`ph-chip ${c.done ? "done" : ""} ${c.kind ? "" : "line"}`} style={{ "--c": c.color } as React.CSSProperties} title={c.label}>
+                      {c.kind && <Icon name={c.kind} size={13} />}
                     </span>
                   ))}
                   {chips.length > 3 && <span className="more">+{chips.length - 3}</span>}
@@ -156,12 +157,12 @@ export function HomeView({
         <button className="card ph-latest" onClick={() => onOpen(latest.sport === "run" || latest.sport === "ride" || latest.sport === "swim" ? latest.sport : "training")}>
           <div className="ph-card-label">Latest workout</div>
           <div className="ph-latest-row">
-            <span className="ph-emoji" style={{ background: `var(--sport-${latest.sport})` }}>{KIND_EMOJI[latest.sport as Sport]}</span>
+            <span className="ph-emoji" style={{ "--c": `var(--sport-${latest.sport})` } as React.CSSProperties}><Icon name={latest.sport as Sport} size={22} /></span>
             <div className="ph-latest-main">
               <div className="title">{latest.name}</div>
               <div className="meta">{parseDay(latest.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</div>
             </div>
-            <span className="ph-chev" aria-hidden>›</span>
+            <Icon name="chevron" size={18} className="ph-chev" />
           </div>
           <div className="ph-latest-stats">
             {latest.distance_m ? <div><b>{km(latest.distance_m)}</b><span>distance</span></div> : null}
@@ -195,8 +196,8 @@ function Agenda({
         <div className="ph-ev done" style={{ "--c": `var(--sport-${a.sport})` } as React.CSSProperties}>
           <span className="t">{clock(a.start)}</span>
           <span className="bar" />
-          <span className="body"><span className="title">{KIND_EMOJI[a.sport]} {a.name}</span><span className="sub">Done · {[a.distance_m ? km(a.distance_m) : null, duration(a.duration_s)].filter(Boolean).join(" · ")}</span></span>
-          <span className="tick">✓</span>
+          <span className="body"><span className="title"><Icon name={a.sport} size={15} />{a.name}</span><span className="sub">Done · {[a.distance_m ? km(a.distance_m) : null, duration(a.duration_s)].filter(Boolean).join(" · ")}</span></span>
+          <span className="tick"><Icon name="check" size={13} /></span>
         </div>
       ),
     })),
@@ -246,10 +247,31 @@ function EventRow({ e, past }: { e: CalEvent; past: boolean }) {
       <span className="t">{clock(e.start)}</span>
       <span className="bar" />
       <span className="body">
-        <span className="title">{e.sport ? `${KIND_EMOJI[e.sport]} ` : ""}{e.title}</span>
+        <span className="title">{e.sport && <Icon name={e.sport} size={15} />}{e.title}</span>
         <span className="sub">{sub || titleCase(e.category)}</span>
       </span>
-      {done && <span className="tick">✓</span>}
+      {done && <span className="tick"><Icon name="check" size={13} /></span>}
     </div>
+  );
+}
+
+function Ring({ value }: { value: number | null }) {
+  const r = 34, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, value ?? 0));
+  return (
+    <svg className="ph-ring" width="84" height="84" viewBox="0 0 84 84" aria-hidden>
+      <circle cx="42" cy="42" r={r} className="track" />
+      <circle cx="42" cy="42" r={r} className="arc" strokeDasharray={`${(c * v) / 100} ${c}`} transform="rotate(-90 42 42)" />
+      <text x="42" y="43" textAnchor="middle" dominantBaseline="middle">{value ?? "—"}</text>
+    </svg>
+  );
+}
+
+function Stat({ label, value, sub }: { label: string; value: number | null | undefined; sub: string }) {
+  return (
+    <span className="ph-stat">
+      <span className="lbl">{label}</span>
+      <span className="val">{value == null ? "—" : Math.round(value)}</span>
+      <span className="sub">{sub}</span>
+    </span>
   );
 }

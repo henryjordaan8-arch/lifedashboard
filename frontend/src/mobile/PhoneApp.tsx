@@ -4,6 +4,8 @@ import { ago } from "../format";
 import type { CalEvent, Readiness, SleepNight, SleepTargets, Status } from "../types";
 import { FitnessView, type FitnessSection, SECTIONS } from "./FitnessView";
 import { HomeView } from "./HomeView";
+import { Icon } from "./icons";
+import { savedTheme, setTheme, type Theme } from "./theme";
 
 const CalendarSettings = lazy(() => import("../components/CalendarSettings").then((m) => ({ default: m.CalendarSettings })));
 
@@ -36,6 +38,8 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [menu, setMenu] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(savedTheme);
+  const pickTheme = (t: Theme) => (setTheme(t), setThemeState(t));
 
   useEffect(() => {
     const on = () => {
@@ -91,7 +95,7 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
         <button className={`ph-pill ${status?.last_error ? "err" : ""}`} onClick={() => setMenu(true)} title={status?.last_error ?? undefined}>
           <span className="dot" />
           {pill}
-          <span className="ph-more" aria-hidden>⋯</span>
+          <Icon name="more" size={18} className="ph-more" />
         </button>
       </header>
 
@@ -121,9 +125,9 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
       </main>
 
       <nav className="ph-tabs" aria-label="Views">
-        <a href="#/home" className={route.tab === "home" ? "on" : ""}><span aria-hidden>📅</span>Home</a>
+        <a href="#/home" className={route.tab === "home" ? "on" : ""}><Icon name="home" size={22} />Home</a>
         <a href={`#/fitness/${route.tab === "fitness" ? route.section : "readiness"}`} className={route.tab === "fitness" ? "on" : ""}>
-          <span aria-hidden>📈</span>Fitness
+          <Icon name="fitness" size={22} />Fitness
         </a>
       </nav>
 
@@ -131,6 +135,14 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
         <div className="ph-sheet-back" onClick={() => setMenu(false)}>
           <div className="ph-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Menu">
             <div className="ph-sheet-status">{status?.last_error ?? `Garmin · ${pill.toLowerCase()}`}</div>
+            <div className="ph-sheet-label">Appearance</div>
+            <div className="ph-theme" role="radiogroup" aria-label="Appearance">
+              {(["system", "light", "dark"] as const).map((t) => (
+                <button key={t} role="radio" aria-checked={theme === t} className={theme === t ? "on" : ""} onClick={() => pickTheme(t)}>
+                  {t === "system" ? "System" : t === "light" ? "Light" : "Dark"}
+                </button>
+              ))}
+            </div>
             <button onClick={syncNow} disabled={status?.syncing}>Sync now</button>
             <button onClick={() => (setMenu(false), setCalendarOpen(true))}>Google Calendar…</button>
             <button className="danger" onClick={() => (setMenu(false), onSignOut())}>Sign out</button>

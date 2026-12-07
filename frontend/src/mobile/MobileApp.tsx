@@ -3,6 +3,9 @@ import { AUTH_EVENT } from "../api";
 import { clearData } from "./data";
 import { isSignedIn, signIn, signOut, verifyCode } from "./garmin";
 import { PhoneApp } from "./PhoneApp";
+import { applyTheme, savedTheme } from "./theme";
+
+applyTheme(savedTheme());
 
 function GarminLogin({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");

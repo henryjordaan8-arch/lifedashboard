@@ -1,15 +1,22 @@
 # Life Dashboard for Android
 
-A phone app with the **Dashboard** (sleep, readiness score and alerts, training calendar,
-upcoming key sessions and calls), **Today** (your day hour by hour, key sessions ahead and the
-weekly checklist) and the **Running**, **Cycling** and **Swimming** tabs. It
-signs in to Garmin itself, so it needs no computer, server or GitHub sync. It keeps the
+A phone app with its own phone layout and two tabs at the bottom:
+
+- **Home**, your day, calendar first: last night's sleep score, today's readiness and body
+  battery, a one-week strip (Mon–Sun) with small blocks for each day's events and workouts
+  (solid = done, dashed = planned; tap a day to see it, arrows for other weeks), that day's
+  schedule synced with Google Calendar (with a "now" line and workouts ticked off), your
+  latest workout, and the weekly goals checklist.
+- **Fitness**, with sub-headings you swipe along the top: **Readiness**, **Sleep**,
+  **Training** (calendar, upcoming, key sessions), **Running**, **Cycling**, **Swimming** and
+  **Trends**.
+
+It signs in to Garmin itself, so it needs no computer, server or GitHub sync. It keeps the
 **last 12 months** of activities and the last 3 months of sleep and health data on the phone.
 Your daily routine and weekly goals come from `backend/routine.json` and `backend/goals.json`,
-built into the app: change them there and the next APK picks them up.
-
-The layout is the desktop layout, scaled to fit the screen. Turn the phone sideways for a
-bigger view, and tap a point or bar in a chart to see its details.
+built into the app: change them there and the next APK picks them up. Sync now, Google
+Calendar and Sign out are under the **⋯** sync button at the top right. Tap a point or bar in a
+chart to see its details. (The desktop version is unchanged.)
 
 ## Install
 

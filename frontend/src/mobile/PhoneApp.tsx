@@ -1,0 +1,148 @@
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { api } from "../api";
+import { ago } from "../format";
+import type { CalEvent, Readiness, SleepNight, SleepTargets, Status } from "../types";
+import { FitnessView, type FitnessSection, SECTIONS } from "./FitnessView";
+import { HomeView } from "./HomeView";
+
+const CalendarSettings = lazy(() => import("../components/CalendarSettings").then((m) => ({ default: m.CalendarSettings })));
+
+const DEFAULT_TARGETS: SleepTargets = { wake: "05:00", bed: "21:00" };
+
+type Route = { tab: "home" } | { tab: "fitness"; section: FitnessSection };
+
+function routeFromHash(): Route {
+  const [, tab, section] = window.location.hash.split("/");
+  if (tab === "fitness") {
+    const s = SECTIONS.find((x) => x.id === section)?.id ?? "readiness";
+    return { tab: "fitness", section: s };
+  }
+  return { tab: "home" };
+}
+const go = (r: Route) => {
+  window.location.hash = r.tab === "home" ? "#/home" : `#/fitness/${r.section}`;
+};
+
+export interface Upcoming { configured: boolean; events: CalEvent[]; highlights?: CalEvent[] }
+
+/** The Android app's own phone layout: Home (your day, calendar first) and Fitness. */
+export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
+  const [route, setRoute] = useState<Route>(routeFromHash);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [nights, setNights] = useState<SleepNight[]>([]);
+  const [targets, setTargets] = useState<SleepTargets>(DEFAULT_TARGETS);
+  const [readiness, setReadiness] = useState<Readiness | null>(null);
+  const [upcoming, setUpcoming] = useState<Upcoming>({ configured: true, events: [] });
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [menu, setMenu] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+
+  useEffect(() => {
+    const on = () => {
+      setRoute(routeFromHash());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const [s, n, r, u] = await Promise.all([api.status(), api.sleep(91), api.readiness(), api.upcoming(14)]);
+      setStatus(s);
+      setNights(n.nights);
+      setTargets(n.targets ?? DEFAULT_TARGETS);
+      setReadiness(r);
+      setUpcoming(u);
+      setRefreshKey((k) => k + 1);
+    } catch {
+      /* the status pill shows sync errors */
+    }
+  }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
+  // While syncing, poll so data appears as soon as it lands.
+  useEffect(() => {
+    if (!status?.syncing) return;
+    const t = setTimeout(load, 3000);
+    return () => clearTimeout(t);
+  }, [status, load]);
+
+  const syncNow = async () => {
+    setMenu(false);
+    setStatus((s) => (s ? { ...s, syncing: true } : s));
+    try {
+      await api.sync();
+    } finally {
+      await load();
+    }
+  };
+
+  const pill = status?.last_error ? "Sync failed" : status?.syncing ? "Syncing…" : `Synced ${ago(status?.last_sync ?? null)}`;
+
+  return (
+    <div className="phone">
+      <header className="ph-top">
+        <div>
+          <div className="ph-date">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</div>
+          <h1>{route.tab === "home" ? "Today" : "Fitness"}</h1>
+        </div>
+        <button className={`ph-pill ${status?.last_error ? "err" : ""}`} onClick={() => setMenu(true)} title={status?.last_error ?? undefined}>
+          <span className="dot" />
+          {pill}
+          <span className="ph-more" aria-hidden>⋯</span>
+        </button>
+      </header>
+
+      {route.tab === "fitness" && (
+        <nav className="ph-subnav" aria-label="Fitness sections">
+          {SECTIONS.map((s) => (
+            <a key={s.id} href={`#/fitness/${s.id}`} className={route.section === s.id ? "on" : ""}>{s.label}</a>
+          ))}
+        </nav>
+      )}
+
+      {status?.last_error && <div className="card ph-error"><b>Garmin sync error:</b> {status.last_error}</div>}
+
+      <main className="ph-main">
+        {route.tab === "home" ? (
+          <HomeView
+            nights={nights} readiness={readiness} upcoming={upcoming} refreshKey={refreshKey}
+            onOpen={(section) => go({ tab: "fitness", section })} onAddCalendar={() => setCalendarOpen(true)}
+          />
+        ) : (
+          <FitnessView
+            section={route.section} nights={nights} targets={targets} readiness={readiness} upcoming={upcoming} refreshKey={refreshKey}
+            onAddCalendar={() => setCalendarOpen(true)}
+          />
+        )}
+        <footer className="app-foot">Life Dashboard · version {status?.version ?? "—"}</footer>
+      </main>
+
+      <nav className="ph-tabs" aria-label="Views">
+        <a href="#/home" className={route.tab === "home" ? "on" : ""}><span aria-hidden>📅</span>Home</a>
+        <a href={`#/fitness/${route.tab === "fitness" ? route.section : "readiness"}`} className={route.tab === "fitness" ? "on" : ""}>
+          <span aria-hidden>📈</span>Fitness
+        </a>
+      </nav>
+
+      {menu && (
+        <div className="ph-sheet-back" onClick={() => setMenu(false)}>
+          <div className="ph-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Menu">
+            <div className="ph-sheet-status">{status?.last_error ?? `Garmin · ${pill.toLowerCase()}`}</div>
+            <button onClick={syncNow} disabled={status?.syncing}>Sync now</button>
+            <button onClick={() => (setMenu(false), setCalendarOpen(true))}>Google Calendar…</button>
+            <button className="danger" onClick={() => (setMenu(false), onSignOut())}>Sign out</button>
+            <button className="ghost" onClick={() => setMenu(false)}>Close</button>
+          </div>
+        </div>
+      )}
+      {calendarOpen && (
+        <Suspense fallback={null}>
+          <CalendarSettings onClose={() => (setCalendarOpen(false), load())} />
+        </Suspense>
+      )}
+    </div>
+  );
+}

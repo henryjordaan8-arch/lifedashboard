@@ -24,7 +24,7 @@ export function SleepStagesChart({ nights }: { nights: SleepNight[] }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
 
-  const innerW = width - PAD.left - PAD.right;
+  const innerW = Math.max(0, width - PAD.left - PAD.right);
   const innerH = H - PAD.top - PAD.bottom;
   const maxH = Math.max(10, Math.ceil(Math.max(...nights.map((n) => (n.duration_s + n.awake_s) / 3600))));
   const y = (hours: number) => PAD.top + innerH - (hours / maxH) * innerH;

@@ -1,8 +1,8 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { AUTH_EVENT } from "../api";
-import { App } from "../App";
 import { clearData } from "./data";
 import { isSignedIn, signIn, signOut, verifyCode } from "./garmin";
+import { PhoneApp } from "./PhoneApp";
 
 function GarminLogin({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");
@@ -82,7 +82,7 @@ export function MobileApp() {
 
   if (!signedIn) return <GarminLogin onDone={() => setSignedIn(true)} />;
   return (
-    <App
+    <PhoneApp
       onSignOut={() => {
         signOut();
         clearData();

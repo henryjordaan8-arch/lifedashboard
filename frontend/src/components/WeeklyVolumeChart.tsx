@@ -42,7 +42,7 @@ export function WeeklyVolumeChart({
   const val = (w: Week) =>
     measure === "distance" ? w.distance_km : measure === "time" ? w.duration_h : w.load;
   const max = niceMax(Math.max(...weeks.map(val), 0));
-  const innerW = width - PAD.left - PAD.right;
+  const innerW = Math.max(0, width - PAD.left - PAD.right);
   const innerH = H - PAD.top - PAD.bottom;
   const band = innerW / Math.max(weeks.length, 1);
   const barW = Math.max(3, Math.min(24, band - 4));

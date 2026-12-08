@@ -4,6 +4,7 @@ import { ago } from "../format";
 import type { CalEvent, Readiness, SleepNight, SleepTargets, Status } from "../types";
 import { FitnessView, type FitnessSection, SECTIONS } from "./FitnessView";
 import { HomeView } from "./HomeView";
+import { MealsView } from "./MealsView";
 import { Icon } from "./icons";
 import { savedTheme, setTheme, type Theme } from "./theme";
 
@@ -11,7 +12,7 @@ const CalendarSettings = lazy(() => import("../components/CalendarSettings").the
 
 const DEFAULT_TARGETS: SleepTargets = { wake: "05:00", bed: "21:00" };
 
-type Route = { tab: "home" } | { tab: "fitness"; section: FitnessSection };
+type Route = { tab: "home" } | { tab: "meals" } | { tab: "fitness"; section: FitnessSection };
 
 function routeFromHash(): Route {
   const [, tab, section] = window.location.hash.split("/");
@@ -19,10 +20,11 @@ function routeFromHash(): Route {
     const s = SECTIONS.find((x) => x.id === section)?.id ?? "readiness";
     return { tab: "fitness", section: s };
   }
+  if (tab === "meals") return { tab: "meals" };
   return { tab: "home" };
 }
 const go = (r: Route) => {
-  window.location.hash = r.tab === "home" ? "#/home" : `#/fitness/${r.section}`;
+  window.location.hash = r.tab === "fitness" ? `#/fitness/${r.section}` : `#/${r.tab}`;
 };
 
 export interface Upcoming { configured: boolean; events: CalEvent[]; highlights?: CalEvent[] }
@@ -90,7 +92,7 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
       <header className="ph-top">
         <div>
           <div className="ph-date">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</div>
-          <h1>{route.tab === "home" ? "Today" : "Fitness"}</h1>
+          <h1>{route.tab === "home" ? "Today" : route.tab === "meals" ? "Meals" : "Fitness"}</h1>
         </div>
         <button className={`ph-pill ${status?.last_error ? "err" : ""}`} onClick={() => setMenu(true)} title={status?.last_error ?? undefined}>
           <span className="dot" />
@@ -114,7 +116,10 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
           <HomeView
             nights={nights} readiness={readiness} upcoming={upcoming} refreshKey={refreshKey}
             onOpen={(section) => go({ tab: "fitness", section })} onAddCalendar={() => setCalendarOpen(true)}
+            onMeals={() => go({ tab: "meals" })}
           />
+        ) : route.tab === "meals" ? (
+          <MealsView refreshKey={refreshKey} onSetUp={() => setCalendarOpen(true)} />
         ) : (
           <FitnessView
             section={route.section} nights={nights} targets={targets} readiness={readiness} upcoming={upcoming} refreshKey={refreshKey}
@@ -129,6 +134,7 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
         <a href={`#/fitness/${route.tab === "fitness" ? route.section : "readiness"}`} className={route.tab === "fitness" ? "on" : ""}>
           <Icon name="fitness" size={22} />Fitness
         </a>
+        <a href="#/meals" className={route.tab === "meals" ? "on" : ""}><Icon name="meals" size={22} />Meals</a>
       </nav>
 
       {menu && (

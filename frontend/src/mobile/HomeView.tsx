@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { WeeklyChecklist } from "../components/WeeklyChecklist";
 import { addDays, clock, duration, isoDay, km, oneWord, parseDay, SPORT_LABEL, titleCase } from "../format";
-import type { Activity, CalEvent, DayPlan, Readiness, SleepNight, Sport, Week } from "../types";
+import type { Activity, CalEvent, DayPlan, Meal, Readiness, SleepNight, Sport, Week } from "../types";
 import type { FitnessSection } from "./FitnessView";
 import { Icon } from "./icons";
+import { macroLine, sortMeals, totals } from "./MealsView";
 import type { Upcoming } from "./PhoneApp";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -43,7 +44,7 @@ function chipsFor(day: string, events: CalEvent[], acts: Activity[]): Chip[] {
 }
 
 export function HomeView({
-  nights, readiness, upcoming, refreshKey, onOpen, onAddCalendar,
+  nights, readiness, upcoming, refreshKey, onOpen, onAddCalendar, onMeals,
 }: {
   nights: SleepNight[];
   readiness: Readiness | null;
@@ -51,6 +52,7 @@ export function HomeView({
   refreshKey: number;
   onOpen: (section: FitnessSection) => void;
   onAddCalendar: () => void;
+  onMeals: () => void;
 }) {
   const today = isoDay(new Date());
   const [weekStart, setWeekStart] = useState(() => isoDay(mondayOf(new Date())));
@@ -59,6 +61,7 @@ export function HomeView({
   const [acts, setActs] = useState<Activity[]>([]);
   const [plan, setPlan] = useState<DayPlan | null>(null);
   const [week, setWeek] = useState<Week | null>(null);
+  const [meals, setMeals] = useState<Meal[] | null>(null);
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => isoDay(addDays(parseDay(weekStart), i))), [weekStart]);
   const weekEnd = days[6];
@@ -76,6 +79,14 @@ export function HomeView({
     let live = true;
     setPlan(null);
     api.day(day).then((p) => live && setPlan(p)).catch(() => live && setPlan(null));
+    return () => {
+      live = false;
+    };
+  }, [day, refreshKey]);
+
+  useEffect(() => {
+    let live = true;
+    api.meals(day, day).then((r) => live && setMeals(r.configured ? sortMeals(r.meals) : null)).catch(() => live && setMeals(null));
     return () => {
       live = false;
     };
@@ -152,6 +163,26 @@ export function HomeView({
       </section>
 
       <Agenda plan={plan} day={day} today={today} configured={upcoming.configured} onAddCalendar={onAddCalendar} />
+
+      {meals && (
+        <button className="card ph-home-meals" onClick={onMeals}>
+          <div className="ph-card-label">
+            <span>Meals{day === today ? " today" : ""}</span>
+            {totals(meals).counted > 0 && <span className="tot">{macroLine(totals(meals))}</span>}
+          </div>
+          {!meals.length ? (
+            <div className="ph-meal-empty">Nothing planned</div>
+          ) : (
+            meals.map((m) => (
+              <div key={m.id} className="ph-hm-row">
+                <span className="slot">{m.slot}</span>
+                <span className="name">{m.name}</span>
+                <span className="k">{m.kcal != null ? `${m.kcal} kcal` : ""}</span>
+              </div>
+            ))
+          )}
+        </button>
+      )}
 
       {latest && (
         <button className="card ph-latest" onClick={() => onOpen(latest.sport === "run" || latest.sport === "ride" || latest.sport === "swim" ? latest.sport : "training")}>

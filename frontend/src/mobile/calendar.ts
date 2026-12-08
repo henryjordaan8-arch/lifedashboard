@@ -5,7 +5,7 @@
  */
 import { CapacitorHttp } from "@capacitor/core";
 import ICAL from "ical.js";
-import type { CalEvent, Category, Sport } from "../types";
+import type { CalEvent, Category, Meal, MealSlot, Sport } from "../types";
 import { keyReason } from "./sport";
 
 const URLS_KEY = "ld.calendar.urls";
@@ -49,7 +49,8 @@ export const isCall = (title: string) => hasWord(title.toLowerCase(), CALL_WORDS
 
 // ---------- settings: one address per line, optionally "study: https://…" ----------
 
-export interface Source { category: Category | null; url: string }
+/** meals: a calendar of meals (its line starts with "meals:"), shown on the Meals tab only. */
+export interface Source { category: Category | null; meals?: boolean; url: string }
 
 export function sources(): Source[] {
   return parseSources(localStorage.getItem(URLS_KEY) ?? "");
@@ -61,10 +62,12 @@ export function saveSources(text: string) {
 }
 export function parseSources(text: string): Source[] {
   return text.split(/\n+/).map((l) => l.trim()).filter(Boolean).flatMap((line) => {
-    const m = line.match(/^(\w+)\s*:\s*(https?:\/\/\S+)$/i);
-    const cat = m && CATEGORIES.includes(m[1].toLowerCase() as Category) ? (m[1].toLowerCase() as Category) : null;
-    const url = cat ? m![2] : line.replace(/^webcal:\/\//i, "https://");
-    return /^https?:\/\//i.test(url) ? [{ category: cat, url }] : [];
+    const m = line.match(/^(\w+)\s*:\s*((?:https?|webcal):\/\/\S+)$/i);
+    const prefix = m?.[1].toLowerCase();
+    const meals = prefix === "meals" || prefix === "meal";
+    const cat = prefix && CATEGORIES.includes(prefix as Category) ? (prefix as Category) : null;
+    const url = (cat || meals ? m![2] : line).replace(/^webcal:\/\//i, "https://");
+    return /^https?:\/\//i.test(url) ? [{ category: cat, meals, url }] : [];
   });
 }
 
@@ -114,37 +117,129 @@ function toEvent(item: ICAL.Event, start: ICAL.Time, end: ICAL.Time, category: C
   };
 }
 
-/** Events overlapping [start, end) (local days, YYYY-MM-DD), from every calendar. */
-export async function eventsBetween(start: string, end: string): Promise<CalEvent[]> {
-  const from = new Date(`${start}T00:00:00`).getTime();
-  const to = new Date(`${end}T00:00:00`).getTime();
-  const out: CalEvent[] = [];
-  for (const src of sources()) {
-    let comp: ICAL.Component;
-    try {
-      comp = await feed(src.url);
-    } catch {
-      continue; // one broken calendar shouldn't hide the rest (and never log the secret URL)
-    }
-    const all = comp.getAllSubcomponents("vevent").map((v) => new ICAL.Event(v));
-    const masters = new Map<string, ICAL.Event>();
-    for (const e of all) if (!e.isRecurrenceException()) masters.set(e.uid, e);
-    for (const e of all) if (e.isRecurrenceException()) masters.get(e.uid)?.relateException(e);
+type Occurrence = { item: ICAL.Event; start: ICAL.Time; end: ICAL.Time };
 
-    for (const ev of masters.values()) {
-      if (!ev.startDate) continue;
-      if (!ev.isRecurring()) {
-        const s = ev.startDate, e = ev.endDate ?? ev.startDate;
-        if (e.toJSDate().getTime() > from && s.toJSDate().getTime() < to) out.push(toEvent(ev, s, e, src.category));
-        continue;
-      }
-      const it = ev.iterator();
-      for (let next = it.next(), n = 0; next && n < 5000; next = it.next(), n++) {
-        if (next.toJSDate().getTime() >= to) break;
-        const o = ev.getOccurrenceDetails(next);
-        if (o.endDate.toJSDate().getTime() > from) out.push(toEvent(o.item, o.startDate, o.endDate, src.category));
-      }
+/** Every occurrence (recurring ones expanded) overlapping [from, to) ms in one calendar. */
+function occurrences(comp: ICAL.Component, from: number, to: number): Occurrence[] {
+  const out: Occurrence[] = [];
+  const all = comp.getAllSubcomponents("vevent").map((v) => new ICAL.Event(v));
+  const masters = new Map<string, ICAL.Event>();
+  for (const e of all) if (!e.isRecurrenceException()) masters.set(e.uid, e);
+  for (const e of all) if (e.isRecurrenceException()) masters.get(e.uid)?.relateException(e);
+
+  for (const ev of masters.values()) {
+    if (!ev.startDate) continue;
+    if (!ev.isRecurring()) {
+      const s = ev.startDate, e = ev.endDate ?? ev.startDate;
+      if (e.toJSDate().getTime() > from && s.toJSDate().getTime() < to) out.push({ item: ev, start: s, end: e });
+      continue;
+    }
+    const it = ev.iterator();
+    for (let next = it.next(), n = 0; next && n < 5000; next = it.next(), n++) {
+      if (next.toJSDate().getTime() >= to) break;
+      const o = ev.getOccurrenceDetails(next);
+      if (o.endDate.toJSDate().getTime() > from) out.push({ item: o.item, start: o.startDate, end: o.endDate });
     }
   }
-  return out.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+  return out;
+}
+
+async function fromSources(start: string, end: string, meals: boolean): Promise<{ src: Source; o: Occurrence }[]> {
+  const from = new Date(`${start}T00:00:00`).getTime();
+  const to = new Date(`${end}T00:00:00`).getTime();
+  const out: { src: Source; o: Occurrence }[] = [];
+  for (const src of sources()) {
+    if (!!src.meals !== meals) continue;
+    try {
+      for (const o of occurrences(await feed(src.url), from, to)) out.push({ src, o });
+    } catch {
+      /* one broken calendar shouldn't hide the rest (and never log the secret URL) */
+    }
+  }
+  return out;
+}
+
+/** Events overlapping [start, end) (local days, YYYY-MM-DD), from every calendar except meal ones. */
+export async function eventsBetween(start: string, end: string): Promise<CalEvent[]> {
+  return (await fromSources(start, end, false))
+    .map(({ src, o }) => toEvent(o.item, o.start, o.end, src.category))
+    .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+}
+
+export const hasMealCalendar = () => sources().some((s) => s.meals);
+
+// ---------- meals ----------
+
+const SLOTS: [MealSlot, RegExp][] = [
+  ["breakfast", /^\s*(breakfast|brekkie|bfast)\b/i],
+  ["lunch", /^\s*lunch\b/i],
+  ["dinner", /^\s*(dinner|supper)\b/i],
+  ["snack", /^\s*(snacks?|pre[- ]?workout|post[- ]?workout|shake)\b/i],
+];
+
+/** "Lunch: chicken & rice" -> lunch; no word in the title -> by the time of day. */
+function slotOf(title: string, at: string, allDay: boolean): MealSlot {
+  const hit = SLOTS.find(([, re]) => re.test(title));
+  if (hit) return hit[0];
+  if (allDay) return "snack";
+  const h = Number(at.slice(11, 13)) + Number(at.slice(14, 16)) / 60;
+  return h < 10.5 ? "breakfast" : h < 15 ? "lunch" : h < 17 ? "snack" : "dinner";
+}
+
+/** Google sends notes as HTML; keep the text, one line per paragraph. */
+function plainText(html: string): string {
+  return html
+    .replace(/<br\s*\/?>|<\/(p|div|li)>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&quot;/g, '"')
+    .replace(/[ \t]+/g, " ")
+    .trim();
+}
+
+const MACROS: [keyof Pick<Meal, "kcal" | "protein" | "carbs" | "fat">, string][] = [
+  ["kcal", "kcal|cal|calories|kj"],
+  ["protein", "p|pro|protein"],
+  ["carbs", "c|carb|carbs|carbohydrates?"],
+  ["fat", "f|fat|fats"],
+];
+
+/** Macros from the notes: "kcal 550 · P 40 · C 60 · F 15", "Protein: 40", "550 kcal, 40g protein", "P40/C60/F15".
+ *  "word number" is tried first, so "kcal 450 P 28" never reads 450 as protein. */
+export function parseMacros(notes: string) {
+  const out: Partial<Record<"kcal" | "protein" | "carbs" | "fat", number>> = {};
+  const n = "(\\d+(?:[.,]\\d+)?)";
+  for (const [key, words] of MACROS) {
+    const wordFirst = new RegExp(`(?:^|[^a-z])(?:${words})[ \\t]*[:=]?[ \\t]*${n}`, "i");
+    const numberFirst = new RegExp(`(?:^|[^\\d.,])${n}[ \\t]*(?:g|grams?)?[ \\t]*(?:${words})(?![a-z])`, "i");
+    const m = notes.match(wordFirst) ?? notes.match(numberFirst);
+    if (!m) continue;
+    let v = Number(m[1].replace(",", "."));
+    if (key === "kcal" && /kj/i.test(m[0])) v = v / 4.184;
+    out[key] = Math.round(v);
+  }
+  return out;
+}
+
+/** Meals from the meal calendars, [start, end) local days. */
+export async function mealsBetween(start: string, end: string): Promise<Meal[]> {
+  return (await fromSources(start, end, true))
+    .map(({ o }) => {
+      const title = o.item.summary || "Meal";
+      const at = local(o.start);
+      const notes = plainText(o.item.description ?? "");
+      const slot = slotOf(title, at, o.start.isDate);
+      const name = title.replace(SLOTS.find(([s]) => s === slot)![1], "").replace(/^[\s:·—–|-]+/, "").trim() || title;
+      return {
+        id: hash(`${o.item.uid || title}|${at}`),
+        date: at.slice(0, 10),
+        start: at,
+        all_day: o.start.isDate,
+        slot,
+        name,
+        ...parseMacros(notes),
+        // the notes without the macro line, as a short description (ingredients etc.)
+        notes: notes.split("\n").filter((l) => !Object.keys(parseMacros(l)).length).join("\n").trim() || null,
+      } as Meal;
+    })
+    .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
 }

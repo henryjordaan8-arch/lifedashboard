@@ -4,7 +4,7 @@
  */
 import { AUTH_EVENT } from "../api";
 import type { Status } from "../types";
-import { eventsBetween, isCall, sources } from "./calendar";
+import { eventsBetween, hasMealCalendar, isCall, mealsBetween, sources } from "./calendar";
 import * as data from "./data";
 import { SignInNeeded } from "./garmin";
 import { dayPlan, evaluateGoal, GOALS, keySessions } from "./planner";
@@ -127,6 +127,10 @@ export async function localGet(path: string, init?: RequestInit): Promise<unknow
       ticks[`${mondayOf(body.week_start)}:${body.goal_id}`] = !!body.done;
       localStorage.setItem(MANUAL_KEY, JSON.stringify(ticks));
       return week(body.week_start);
+    }
+    case "/api/meals": {
+      if (!hasMealCalendar()) return { configured: false, meals: [] };
+      return { configured: true, meals: await mealsBetween(q.get("start") ?? today, addDaysIso(q.get("end") ?? today, 1)) };
     }
     case "/api/events": {
       const cat = q.get("category");

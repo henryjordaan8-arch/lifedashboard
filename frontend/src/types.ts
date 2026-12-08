@@ -319,3 +319,19 @@ export interface Lap {
 
 /** Wake-up and lights-out times from the daily routine ("05:00", "21:00"). */
 export interface SleepTargets { wake: string; bed: string }
+
+export type MealSlot = "breakfast" | "lunch" | "snack" | "dinner";
+/** A meal from the Meals calendar (Android app); macros come from a line in the event's notes. */
+export interface Meal {
+  id: string;
+  date: string;
+  start: string;
+  all_day: boolean;
+  slot: MealSlot;
+  name: string;
+  kcal?: number;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
+  notes: string | null;
+}

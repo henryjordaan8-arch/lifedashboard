@@ -1,6 +1,6 @@
 # Life Dashboard for Android
 
-A phone app with its own phone layout and two tabs at the bottom:
+A phone app with its own phone layout and three tabs at the bottom:
 
 - **Home**, your day, calendar first: last night's sleep score, today's readiness and body
   battery, a one-week strip (Mon–Sun) with small blocks for each day's events and workouts
@@ -10,6 +10,13 @@ A phone app with its own phone layout and two tabs at the bottom:
 - **Fitness**, with sub-headings you swipe along the top: **Readiness**, **Sleep**,
   **Training** (calendar, upcoming, key sessions), **Running**, **Cycling**, **Swimming** and
   **Trends**.
+- **Meals**, your meal plan from a Google calendar of its own: which days have breakfast,
+  lunch, snack and dinner planned, each day's meals with their macros and day totals, and the
+  week's daily averages. Today's meals also show on Home. Set-up: make a calendar called *Meals*,
+  title each event like *Lunch: chicken & rice*, put the macros in its notes
+  (`kcal 550 · P 40 · C 60 · F 15`, or `Protein: 40` lines, or `40g protein`), and add its secret
+  address in the app's Google Calendar settings as `meals: https://…`. Meal events stay out of
+  the schedule and training views.
 
 It signs in to Garmin itself, so it needs no computer, server or GitHub sync. It keeps the
 **last 12 months** of activities and the last 3 months of sleep and health data on the phone.

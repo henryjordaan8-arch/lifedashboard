@@ -1,7 +1,7 @@
 /** Small line icons for the phone layout (stroke follows the text colour). */
 import type { Sport } from "../types";
 
-type Name = Sport | "study" | "home" | "fitness" | "more" | "check" | "chevron";
+type Name = Sport | "study" | "home" | "fitness" | "meals" | "more" | "check" | "chevron";
 
 const PATHS: Record<Name, React.ReactNode> = {
   run: (
@@ -33,6 +33,7 @@ const PATHS: Record<Name, React.ReactNode> = {
     </>
   ),
   fitness: <path d="M2.5 12h4l3-7.5 5 15 3-7.5h4" />,
+  meals: <path d="M5 3v6a2 2 0 004 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.8-3.5 7.5V14H17" />,
   more: (
     <>
       <circle cx="5" cy="12" r="1.2" fill="currentColor" />

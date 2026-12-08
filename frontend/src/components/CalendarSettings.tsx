@@ -20,6 +20,11 @@ export function CalendarSettings({ onClose }: { onClose: () => void }) {
           Events are sorted into training, study, work and so on by their titles. To put a whole calendar in one
           category, start its line with the category, for example <code>study: https://…</code>.
         </p>
+        <p className="muted">
+          For the <b>Meals</b> tab, make a separate Google calendar for your meals and start its line with{" "}
+          <code>meals: https://…</code>. Title each meal like <i>Lunch: chicken &amp; rice</i> and put the macros
+          in its notes, e.g. <code>kcal 550 · P 40 · C 60 · F 15</code>.
+        </p>
         <label htmlFor="ics">Calendar addresses</label>
         <textarea
           id="ics" rows={5} spellCheck={false} autoCapitalize="off" autoCorrect="off"

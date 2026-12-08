@@ -144,14 +144,26 @@ function occurrences(comp: ICAL.Component, from: number, to: number): Occurrence
   return out;
 }
 
+// Meals can live in your usual calendar: any event with a meal word in its title is a meal.
+const MEAL_TITLE = /\b(breakfast|brekkie|brunch|lunch|dinner|supper|snacks?|meal|shake)\b/i;
+const NOT_A_MEAL = /\bmeal[\s-]?prep\b/i;
+
+/** A meal: everything in a "meals:" calendar, or an event titled like one in an uncategorised or personal calendar. */
+export function isMeal(src: Source, title: string): boolean {
+  if (src.meals) return true;
+  if (src.category && src.category !== "personal") return false;
+  return MEAL_TITLE.test(title) && !NOT_A_MEAL.test(title);
+}
+
 async function fromSources(start: string, end: string, meals: boolean): Promise<{ src: Source; o: Occurrence }[]> {
   const from = new Date(`${start}T00:00:00`).getTime();
   const to = new Date(`${end}T00:00:00`).getTime();
   const out: { src: Source; o: Occurrence }[] = [];
   for (const src of sources()) {
-    if (!!src.meals !== meals) continue;
     try {
-      for (const o of occurrences(await feed(src.url), from, to)) out.push({ src, o });
+      for (const o of occurrences(await feed(src.url), from, to)) {
+        if (isMeal(src, o.item.summary || "") === meals) out.push({ src, o });
+      }
     } catch {
       /* one broken calendar shouldn't hide the rest (and never log the secret URL) */
     }
@@ -166,20 +178,21 @@ export async function eventsBetween(start: string, end: string): Promise<CalEven
     .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
 }
 
-export const hasMealCalendar = () => sources().some((s) => s.meals);
+/** Meals are read from every calendar, so any calendar set up is enough. */
+export const hasMealCalendar = () => sources().length > 0;
 
 // ---------- meals ----------
 
 const SLOTS: [MealSlot, RegExp][] = [
-  ["breakfast", /^\s*(breakfast|brekkie|bfast)\b/i],
+  ["breakfast", /^\s*(breakfast|brekkie|bfast|brunch)\b/i],
   ["lunch", /^\s*lunch\b/i],
   ["dinner", /^\s*(dinner|supper)\b/i],
   ["snack", /^\s*(snacks?|pre[- ]?workout|post[- ]?workout|shake)\b/i],
 ];
 
-/** "Lunch: chicken & rice" -> lunch; no word in the title -> by the time of day. */
+/** "Lunch: chicken & rice" or "Chicken & rice lunch" -> lunch; no meal word -> by the time of day. */
 function slotOf(title: string, at: string, allDay: boolean): MealSlot {
-  const hit = SLOTS.find(([, re]) => re.test(title));
+  const hit = SLOTS.find(([, re]) => re.test(title)) ?? SLOTS.find(([, re]) => new RegExp(re.source.replace("^\\s*", "\\b"), "i").test(title));
   if (hit) return hit[0];
   if (allDay) return "snack";
   const h = Number(at.slice(11, 13)) + Number(at.slice(14, 16)) / 60;
@@ -228,7 +241,10 @@ export async function mealsBetween(start: string, end: string): Promise<Meal[]> 
       const at = local(o.start);
       const notes = plainText(o.item.description ?? "");
       const slot = slotOf(title, at, o.start.isDate);
-      const name = title.replace(SLOTS.find(([s]) => s === slot)![1], "").replace(/^[\s:·—–|-]+/, "").trim() || title;
+      // "Lunch: tuna wrap" -> "Tuna wrap"; "Lunch with Sam" stays as it is.
+      const lead = SLOTS.find(([s]) => s === slot)![1];
+      const rest = title.replace(lead, "");
+      const name = rest !== title && /^\s*[:·—–|-]/.test(rest) ? rest.replace(/^[\s:·—–|-]+/, "").trim() || title : title;
       return {
         id: hash(`${o.item.uid || title}|${at}`),
         date: at.slice(0, 10),

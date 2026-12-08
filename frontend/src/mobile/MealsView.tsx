@@ -88,12 +88,11 @@ export function MealsView({ refreshKey, onSetUp }: { refreshKey: number; onSetUp
         <div className="ph-emoji" style={{ "--c": "var(--cat-personal)" } as React.CSSProperties}><Icon name="meals" size={22} /></div>
         <h2>Plan your meals in Google Calendar</h2>
         <ol>
-          <li>In Google Calendar, make a new calendar called <b>Meals</b>.</li>
-          <li>Add each meal as an event, titled like <i>Lunch: chicken &amp; rice</i> (Breakfast, Lunch, Snack or Dinner).</li>
-          <li>Put the macros in the event's notes, e.g. <code>kcal 550 · P 40 · C 60 · F 15</code>. Anything else in the notes (ingredients, recipe link) shows too.</li>
-          <li>Copy the Meals calendar's secret iCal address and add it here, starting the line with <code>meals:</code></li>
+          <li>Add your Google Calendar to the app. Meals are read from the same calendar as everything else.</li>
+          <li>Any event with <b>Breakfast</b>, <b>Lunch</b>, <b>Snack</b> or <b>Dinner</b> in its title counts as a meal, e.g. <i>Lunch: chicken &amp; rice</i>.</li>
+          <li>For macros, add a line to the event's notes, e.g. <code>kcal 550 · P 40 · C 60 · F 15</code>.</li>
         </ol>
-        <button className="ph-primary" onClick={onSetUp}>Add the Meals calendar</button>
+        <button className="ph-primary" onClick={onSetUp}>Add your Google Calendar</button>
       </section>
     );
   }
@@ -134,6 +133,12 @@ export function MealsView({ refreshKey, onSetUp }: { refreshKey: number; onSetUp
         </div>
       </section>
 
+      {res && !res.meals.length && (
+        <div className="card ph-meal-hint">
+          No meals found this week. Meals are calendar events with <b>Breakfast</b>, <b>Lunch</b>, <b>Snack</b> or <b>Dinner</b> in the
+          title; put macros in the notes, e.g. <code>kcal 550 · P 40 · C 60 · F 15</code>.
+        </div>
+      )}
       {err && <div className="card empty">Couldn't load the Meals calendar: {err}</div>}
       {!res && !err && <div className="card empty">Loading…</div>}
 

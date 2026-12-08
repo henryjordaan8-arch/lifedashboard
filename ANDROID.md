@@ -11,13 +11,12 @@ A phone app with its own phone layout and three tabs at the bottom:
 - **Fitness**, with sub-headings you swipe along the top: **Readiness**, **Sleep**,
   **Training** (calendar, upcoming, key sessions), **Running**, **Cycling**, **Swimming** and
   **Trends**.
-- **Meals**, your meal plan from a Google calendar of its own: which days have breakfast,
-  lunch, snack and dinner planned, each day's meals with their macros and day totals, and the
-  week's daily averages. Today's meals also show on Home. Set-up: make a calendar called *Meals*,
-  title each event like *Lunch: chicken & rice*, put the macros in its notes
-  (`kcal 550 · P 40 · C 60 · F 15`, or `Protein: 40` lines, or `40g protein`), and add its secret
-  address in the app's Google Calendar settings as `meals: https://…`. Meal events stay out of
-  the schedule and training views.
+- **Meals**, your meal plan, read from your Google Calendar: any event with Breakfast, Lunch,
+  Snack or Dinner in its title is a meal (e.g. *Lunch: chicken & rice*), with macros from a
+  line in its notes (`kcal 550 · P 40 · C 60 · F 15`, `Protein: 40` lines, or `40g protein`).
+  The tab shows which days have which meals, each day's meals with macros and totals, and the
+  week's daily averages; Home shows the day's meals too. Meals stay out of the week strip. A
+  calendar used only for meals can be added as `meals: https://…` so every event in it counts.
 
 It signs in to Garmin itself, so it needs no computer, server or GitHub sync. It keeps the
 **last 12 months** of activities and the last 3 months of sleep and health data on the phone.

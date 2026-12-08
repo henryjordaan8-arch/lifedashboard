@@ -21,9 +21,9 @@ export function CalendarSettings({ onClose }: { onClose: () => void }) {
           category, start its line with the category, for example <code>study: https://…</code>.
         </p>
         <p className="muted">
-          For the <b>Meals</b> tab, make a separate Google calendar for your meals and start its line with{" "}
-          <code>meals: https://…</code>. Title each meal like <i>Lunch: chicken &amp; rice</i> and put the macros
-          in its notes, e.g. <code>kcal 550 · P 40 · C 60 · F 15</code>.
+          The <b>Meals</b> tab picks up any event with Breakfast, Lunch, Snack or Dinner in its title, with macros
+          from its notes, e.g. <code>kcal 550 · P 40 · C 60 · F 15</code>. A calendar used only for meals can start
+          with <code>meals: https://…</code> so every event in it counts.
         </p>
         <label htmlFor="ics">Calendar addresses</label>
         <textarea

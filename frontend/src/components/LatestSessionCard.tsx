@@ -130,7 +130,7 @@ export function LatestSessionCard({ data, sport, color }: { data: SportData; spo
                           <td key={c.label} className="num tnum">
                             {c.bar ? (
                               <span className="lap-bar">
-                                <i style={{ width: `${(barPct(v) * 0.8).toFixed(1)}px`, background: color }} />
+                                <i style={{ width: `calc(${barPct(v).toFixed(1)} * var(--lap-bar-px, 0.8px))`, background: color }} />
                                 <b>{v == null ? "—" : c.fmt(v)}</b>
                               </span>
                             ) : v == null ? "—" : c.fmt(v)}

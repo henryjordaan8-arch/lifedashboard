@@ -847,3 +847,14 @@ table.laps th:first-child, table.laps td:first-child { width: 64px; }
 .phone .seg { border: none; }
 .phone .seg button { padding-left: 10px; padding-right: 10px; }
 .phone .app-foot { margin-top: 24px; }
+/* lap table: scrolls sideways with the lap number pinned, instead of squeezing columns together */
+.phone .latest-laps { max-height: none; overflow-x: auto; margin: 0 -18px; padding: 0 18px; --lap-bar-px: 0.36px; }
+.phone table.laps { table-layout: auto; width: max-content; min-width: 100%; font-size: 13px; }
+.phone table.laps th:first-child, .phone table.laps td:first-child { width: auto; position: sticky; left: 0; z-index: 1; background: var(--surface); padding-right: 12px; }
+.phone table.laps thead th:first-child { z-index: 2; }
+.phone table.laps td, .phone table.laps th { padding-left: 10px; }
+.phone table.laps td:first-child, .phone table.laps th:first-child { padding-left: 0; }
+.phone .lap-bar { gap: 6px; }
+.phone .lap-bar b { min-width: 34px; }
+.phone .latest-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+.phone .latest-tiles .v { font-size: 14.5px; }

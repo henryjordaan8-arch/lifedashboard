@@ -909,3 +909,25 @@ table.laps th:first-child, table.laps td:first-child { width: 64px; }
 .ph-hm-row .slot { font-size: 12.5px; color: var(--muted); text-transform: capitalize; }
 .ph-hm-row .name { font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph-hm-row .k { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* Home: the day at a glance (training | meals) */
+.ph-glance { display: grid; grid-template-columns: 1fr 1fr; padding: 0 !important; }
+.ph-glance-col { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px 16px; border: none; background: transparent;
+  text-align: left; min-width: 0; }
+.ph-glance-col + .ph-glance-col { border-left: 1px solid var(--line); }
+.ph-glance-col .lbl { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.ph-glance-col .none { font-size: 14px; color: var(--ink-2); }
+.ph-glance-col .big { font-size: 19px; font-weight: 680; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
+.ph-glance-col .sub { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ph-glance-col .sub.next { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.ph-glance-col .slots { display: flex; gap: 4px; }
+.ph-glance-col .slots span { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700;
+  color: var(--muted); border: 1.3px solid var(--line); }
+.ph-glance-col .slots span.on { background: var(--cat-personal); border-color: var(--cat-personal); color: #fff; }
+.ph-glance-item { --c: var(--sport-other); display: grid; grid-template-columns: 24px 1fr; gap: 8px; align-items: start; width: 100%; min-width: 0; }
+.ph-glance-item .ic-wrap { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent); }
+.ph-glance-item.done .ic-wrap { background: var(--c); color: #fff; }
+.ph-glance-item .txt { display: flex; flex-direction: column; min-width: 0; }
+.ph-glance-item .title { font-size: 14px; font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-glance-item .sub { font-size: 12px; color: var(--muted); }
+.ph-ev.meal { --c: var(--cat-personal); }

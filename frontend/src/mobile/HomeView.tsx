@@ -162,27 +162,9 @@ export function HomeView({
         </div>
       </section>
 
-      <Agenda plan={plan} day={day} today={today} configured={upcoming.configured} onAddCalendar={onAddCalendar} />
+      <Glance plan={plan} meals={meals} day={day} today={today} onTraining={() => onOpen("training")} onMeals={onMeals} />
 
-      {meals && (
-        <button className="card ph-home-meals" onClick={onMeals}>
-          <div className="ph-card-label">
-            <span>Meals{day === today ? " today" : ""}</span>
-            {totals(meals).counted > 0 && <span className="tot">{macroLine(totals(meals))}</span>}
-          </div>
-          {!meals.length ? (
-            <div className="ph-meal-empty">Nothing planned</div>
-          ) : (
-            meals.map((m) => (
-              <div key={m.id} className="ph-hm-row">
-                <span className="slot">{m.slot}</span>
-                <span className="name">{m.name}</span>
-                <span className="k">{m.kcal != null ? `${m.kcal} kcal` : ""}</span>
-              </div>
-            ))
-          )}
-        </button>
-      )}
+      <Agenda plan={plan} meals={meals ?? []} day={day} today={today} configured={upcoming.configured} onAddCalendar={onAddCalendar} />
 
       {latest && (
         <button className="card ph-latest" onClick={() => onOpen(latest.sport === "run" || latest.sport === "ride" || latest.sport === "swim" ? latest.sport : "training")}>
@@ -209,15 +191,88 @@ export function HomeView({
   );
 }
 
+/** The day at a glance: training and meals side by side (study can join later). */
+function Glance({
+  plan, meals, day, today, onTraining, onMeals,
+}: { plan: DayPlan | null; meals: Meal[] | null; day: string; today: string; onTraining: () => void; onMeals: () => void }) {
+  if (!plan) return null;
+  const planned = plan.events.filter((e) => e.category === "training");
+  const extra = plan.unplanned_activities;
+  type T = { key: string; sport: Sport; title: string; sub: string; done: boolean };
+  const items: T[] = [
+    ...planned.map((e) => ({
+      key: e.id, sport: (e.sport ?? "other") as Sport, title: e.title, done: !!e.completed_by,
+      sub: e.completed_by
+        ? [e.completed_by.distance_m ? km(e.completed_by.distance_m) : null, duration(e.completed_by.duration_s)].filter(Boolean).join(" · ")
+        : e.all_day ? "today" : `${clock(e.start)}–${clock(e.end)}`,
+    })),
+    ...extra.map((a) => ({
+      key: `a${a.id}`, sport: a.sport, title: a.name, done: true,
+      sub: [a.distance_m ? km(a.distance_m) : null, duration(a.duration_s)].filter(Boolean).join(" · "),
+    })),
+  ];
+  const t = meals ? totals(meals) : null;
+  const isToday = day === today;
+  return (
+    <section className="card ph-glance">
+      <button className="ph-glance-col" onClick={onTraining}>
+        <span className="lbl"><Icon name="fitness" size={15} />Training</span>
+        {!items.length ? (
+          <span className="none">{day < today ? "No training" : "Rest day"}</span>
+        ) : (
+          items.slice(0, 3).map((it) => (
+            <span key={it.key} className={`ph-glance-item ${it.done ? "done" : ""}`} style={{ "--c": `var(--sport-${it.sport})` } as React.CSSProperties}>
+              <span className="ic-wrap">{it.done ? <Icon name="check" size={13} /> : <Icon name={it.sport} size={14} />}</span>
+              <span className="txt"><span className="title">{it.title}</span><span className="sub">{it.done ? `Done · ${it.sub}` : it.sub}</span></span>
+            </span>
+          ))
+        )}
+      </button>
+      <button className="ph-glance-col" onClick={onMeals}>
+        <span className="lbl"><Icon name="meals" size={15} />Meals</span>
+        {meals == null ? (
+          <span className="none">Add a Meals calendar</span>
+        ) : !meals.length ? (
+          <span className="none">Nothing planned</span>
+        ) : (
+          <>
+            <span className="big">{t && t.counted ? `${t.kcal.toLocaleString()} kcal` : `${meals.length} planned`}</span>
+            {t && t.counted > 0 && <span className="sub">P {t.protein} · C {t.carbs} · F {t.fat}</span>}
+            <span className="slots">
+              {(["breakfast", "lunch", "snack", "dinner"] as const).map((sl) => (
+                <span key={sl} className={meals.some((m) => m.slot === sl) ? "on" : ""} title={sl}>{sl[0].toUpperCase()}</span>
+              ))}
+            </span>
+            {isToday && <NextMeal meals={meals} />}
+          </>
+        )}
+      </button>
+    </section>
+  );
+}
+
+function NextMeal({ meals }: { meals: Meal[] }) {
+  const now = new Date().toTimeString().slice(0, 5);
+  const next = meals.find((m) => !m.all_day && m.start.slice(11, 16) >= now);
+  return next ? <span className="sub next">Next: {next.name} {next.start.slice(11, 16)}</span> : null;
+}
+
+const MEAL_WORD: Record<string, RegExp> = {
+  breakfast: /\b(breakfast|brekkie)\b/i, lunch: /\blunch\b/i, dinner: /\b(dinner|supper)\b/i, snack: /\bsnacks?\b/i,
+};
+
 function Agenda({
-  plan, day, today, configured, onAddCalendar,
-}: { plan: DayPlan | null; day: string; today: string; configured: boolean; onAddCalendar: () => void }) {
+  plan, meals, day, today, configured, onAddCalendar,
+}: { plan: DayPlan | null; meals: Meal[]; day: string; today: string; configured: boolean; onAddCalendar: () => void }) {
   const label = day === today ? "Today's schedule" : day === isoDay(addDays(parseDay(today), 1)) ? "Tomorrow" : day === isoDay(addDays(parseDay(today), -1)) ? "Yesterday" : parseDay(day).toLocaleDateString(undefined, { weekday: "long" });
   const date = parseDay(day).toLocaleDateString(undefined, { day: "numeric", month: "long" });
   const nowHm = new Date().toTimeString().slice(0, 5);
 
   const allDay = plan?.events.filter((e) => e.all_day) ?? [];
-  const timed = plan?.events.filter((e) => !e.all_day) ?? [];
+  // A routine "Dinner" block gives way to the planned dinner from the Meals calendar.
+  const timed = (plan?.events.filter((e) => !e.all_day) ?? []).filter(
+    (e) => !(e.category !== "training" && meals.some((m) => MEAL_WORD[m.slot].test(e.title))),
+  );
   type Row = { at: string; node: React.ReactNode; key: string };
   const rows: Row[] = [
     ...timed.map((e) => ({ at: clock(e.start), key: e.id, node: <EventRow e={e} past={day < today || (day === today && clock(e.end) < nowHm)} /> })),
@@ -229,6 +284,19 @@ function Agenda({
           <span className="bar" />
           <span className="body"><span className="title"><Icon name={a.sport} size={15} />{a.name}</span><span className="sub">Done · {[a.distance_m ? km(a.distance_m) : null, duration(a.duration_s)].filter(Boolean).join(" · ")}</span></span>
           <span className="tick"><Icon name="check" size={13} /></span>
+        </div>
+      ),
+    })),
+    ...meals.filter((m) => !m.all_day).map((m) => ({
+      at: m.start.slice(11, 16), key: `m${m.id}`,
+      node: (
+        <div className={`ph-ev meal ${day < today || (day === today && m.start.slice(11, 16) < nowHm) ? "past" : ""}`}>
+          <span className="t">{m.start.slice(11, 16)}</span>
+          <span className="bar" />
+          <span className="body">
+            <span className="title"><Icon name="meals" size={15} />{m.name}</span>
+            <span className="sub">{[titleCase(m.slot), macroLine(m)].filter(Boolean).join(" · ")}</span>
+          </span>
         </div>
       ),
     })),

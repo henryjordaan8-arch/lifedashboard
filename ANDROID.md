@@ -4,8 +4,9 @@ A phone app with its own phone layout and three tabs at the bottom:
 
 - **Home**, your day, calendar first: last night's sleep score, today's readiness and body
   battery, a one-week strip (Mon–Sun) with small blocks for each day's events and workouts
-  (solid = done, dashed = planned; tap a day to see it, arrows for other weeks), that day's
-  schedule synced with Google Calendar (with a "now" line and workouts ticked off), your
+  (solid = done, dashed = planned; tap a day to see it, arrows for other weeks), the
+  day at a glance (training planned and done next to the day's meals and macros), that day's
+  schedule synced with Google Calendar, with meals in it (a "now" line and workouts ticked off), your
   latest workout, and the weekly goals checklist.
 - **Fitness**, with sub-headings you swipe along the top: **Readiness**, **Sleep**,
   **Training** (calendar, upcoming, key sessions), **Running**, **Cycling**, **Swimming** and

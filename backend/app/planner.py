@@ -53,6 +53,7 @@ def match_activities(events: list[dict], activities: list[dict]) -> None:
             }
 
 
+WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 DEFAULT_ROUTINE: dict[str, Any] = {"day_start": "05:00", "day_end": "21:00", "markers": [], "blocks": []}
 
 
@@ -70,6 +71,7 @@ def routine_events(day: date, routine: dict[str, Any]) -> list[dict[str, Any]]:
          "all_day": False, "category": b.get("category", "personal"), "sport": None, "key_reason": None,
          "description": None, "location": None, "source": "routine"}
         for i, b in enumerate(routine.get("blocks", []))
+        if not b.get("days") or WEEKDAYS[day.weekday()] in [x.lower()[:3] for x in b["days"]]
     ]
 
 

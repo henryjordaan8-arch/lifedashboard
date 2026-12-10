@@ -4,8 +4,9 @@ import { WeeklyChecklist } from "../components/WeeklyChecklist";
 import { addDays, clock, duration, isoDay, km, oneWord, parseDay, SPORT_LABEL, titleCase } from "../format";
 import type { Activity, CalEvent, DayPlan, Meal, Readiness, SleepNight, Sport, Week } from "../types";
 import type { FitnessSection } from "./FitnessView";
+import { DaySchedule } from "./DaySchedule";
 import { Icon } from "./icons";
-import { macroLine, sortMeals, totals } from "./MealsView";
+import { sortMeals, totals } from "./MealsView";
 import type { Upcoming } from "./PhoneApp";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -164,7 +165,7 @@ export function HomeView({
 
       <Glance plan={plan} meals={meals} day={day} today={today} onTraining={() => onOpen("training")} onMeals={onMeals} />
 
-      <Agenda plan={plan} meals={meals ?? []} day={day} today={today} configured={upcoming.configured} onAddCalendar={onAddCalendar} />
+      <DaySchedule plan={plan} meals={meals ?? []} day={day} today={today} configured={upcoming.configured} onAddCalendar={onAddCalendar} />
 
       {latest && (
         <button className="card ph-latest" onClick={() => onOpen(latest.sport === "run" || latest.sport === "ride" || latest.sport === "swim" ? latest.sport : "training")}>
@@ -255,103 +256,6 @@ function NextMeal({ meals }: { meals: Meal[] }) {
   const now = new Date().toTimeString().slice(0, 5);
   const next = meals.find((m) => !m.all_day && m.start.slice(11, 16) >= now);
   return next ? <span className="sub next">Next: {next.name} {next.start.slice(11, 16)}</span> : null;
-}
-
-const MEAL_WORD: Record<string, RegExp> = {
-  breakfast: /\b(breakfast|brekkie)\b/i, lunch: /\blunch\b/i, dinner: /\b(dinner|supper)\b/i, snack: /\bsnacks?\b/i,
-};
-
-function Agenda({
-  plan, meals, day, today, configured, onAddCalendar,
-}: { plan: DayPlan | null; meals: Meal[]; day: string; today: string; configured: boolean; onAddCalendar: () => void }) {
-  const label = day === today ? "Today's schedule" : day === isoDay(addDays(parseDay(today), 1)) ? "Tomorrow" : day === isoDay(addDays(parseDay(today), -1)) ? "Yesterday" : parseDay(day).toLocaleDateString(undefined, { weekday: "long" });
-  const date = parseDay(day).toLocaleDateString(undefined, { day: "numeric", month: "long" });
-  const nowHm = new Date().toTimeString().slice(0, 5);
-
-  const allDay = plan?.events.filter((e) => e.all_day) ?? [];
-  // A routine "Dinner" block gives way to the planned dinner from the Meals calendar.
-  const timed = (plan?.events.filter((e) => !e.all_day) ?? []).filter(
-    (e) => !(e.category !== "training" && meals.some((m) => MEAL_WORD[m.slot].test(e.title))),
-  );
-  type Row = { at: string; node: React.ReactNode; key: string };
-  const rows: Row[] = [
-    ...timed.map((e) => ({ at: clock(e.start), key: e.id, node: <EventRow e={e} past={day < today || (day === today && clock(e.end) < nowHm)} /> })),
-    ...(plan?.unplanned_activities ?? []).map((a) => ({
-      at: clock(a.start), key: `a${a.id}`,
-      node: (
-        <div className="ph-ev done" style={{ "--c": `var(--sport-${a.sport})` } as React.CSSProperties}>
-          <span className="t">{clock(a.start)}</span>
-          <span className="bar" />
-          <span className="body"><span className="title"><Icon name={a.sport} size={15} />{a.name}</span><span className="sub">Done · {[a.distance_m ? km(a.distance_m) : null, duration(a.duration_s)].filter(Boolean).join(" · ")}</span></span>
-          <span className="tick"><Icon name="check" size={13} /></span>
-        </div>
-      ),
-    })),
-    ...meals.filter((m) => !m.all_day).map((m) => ({
-      at: m.start.slice(11, 16), key: `m${m.id}`,
-      node: (
-        <div className={`ph-ev meal ${day < today || (day === today && m.start.slice(11, 16) < nowHm) ? "past" : ""}`}>
-          <span className="t">{m.start.slice(11, 16)}</span>
-          <span className="bar" />
-          <span className="body">
-            <span className="title"><Icon name="meals" size={15} />{m.name}</span>
-            <span className="sub">{[titleCase(m.slot), macroLine(m)].filter(Boolean).join(" · ")}</span>
-          </span>
-        </div>
-      ),
-    })),
-  ].sort((a, b) => a.at.localeCompare(b.at));
-  const nowAt = day === today ? rows.findIndex((r) => r.at > nowHm) : -1;
-
-  return (
-    <section className="card ph-agenda">
-      <div className="card-head">
-        <h2>{label}</h2>
-        <span className="muted">{date}</span>
-      </div>
-      {!plan ? (
-        <div className="empty">Loading…</div>
-      ) : (
-        <>
-          {allDay.map((e) => (
-            <div key={e.id} className="ph-allday" style={{ "--c": e.sport ? `var(--sport-${e.sport})` : `var(--cat-${e.category})` } as React.CSSProperties}>{e.title}</div>
-          ))}
-          {rows.length === 0 && !allDay.length && <div className="empty">Nothing scheduled.</div>}
-          <div className="ph-evs">
-            {rows.map((r, i) => (
-              <div key={r.key}>
-                {i === nowAt && <div className="ph-now"><span>{nowHm}</span></div>}
-                {r.node}
-              </div>
-            ))}
-            {day === today && rows.length > 0 && nowAt === -1 && <div className="ph-now"><span>{nowHm}</span></div>}
-          </div>
-          {!configured && (
-            <button className="ph-link" onClick={onAddCalendar}>Connect Google Calendar to see your events here</button>
-          )}
-        </>
-      )}
-    </section>
-  );
-}
-
-function EventRow({ e, past }: { e: CalEvent; past: boolean }) {
-  const done = e.completed_by;
-  const color = e.sport ? `var(--sport-${e.sport})` : `var(--cat-${e.category})`;
-  const sub = done
-    ? `Done · ${[done.distance_m ? km(done.distance_m) : null, duration(done.duration_s)].filter(Boolean).join(" · ")}`
-    : [`${clock(e.start)}–${clock(e.end)}`, e.location, e.key_reason ? "★ key session" : null].filter(Boolean).join(" · ");
-  return (
-    <div className={`ph-ev ${done ? "done" : ""} ${past && !done ? "past" : ""}`} style={{ "--c": color } as React.CSSProperties}>
-      <span className="t">{clock(e.start)}</span>
-      <span className="bar" />
-      <span className="body">
-        <span className="title">{e.sport && <Icon name={e.sport} size={15} />}{e.title}</span>
-        <span className="sub">{sub || titleCase(e.category)}</span>
-      </span>
-      {done && <span className="tick"><Icon name="check" size={13} /></span>}
-    </div>
-  );
 }
 
 function Ring({ value }: { value: number | null }) {

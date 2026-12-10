@@ -93,4 +93,14 @@ def test_routine_file_loads(tmp_path):
     assert planner.load_routine(tmp_path / "missing.json")["day_start"] == "05:00"
     from app.config import BACKEND_DIR
     r = planner.load_routine(BACKEND_DIR / "routine.json")
-    assert r["day_end"] == "21:00" and {b["title"] for b in r["blocks"]} == {"Dinner", "Bed & read"}
+    assert r["day_end"] == "21:00" and {b["title"] for b in r["blocks"]} == {"Work", "Dinner", "Bed & read"}
+
+
+def test_routine_block_days():
+    routine = {**planner.DEFAULT_ROUTINE, "blocks": [
+        {"title": "Work", "start": "08:00", "end": "16:00", "category": "work", "days": ["mon", "tue", "wed", "thu", "fri"]},
+        {"title": "Dinner", "start": "19:15", "end": "20:00"},
+    ]}
+    weekday = {e["title"] for e in planner.routine_events(date(2026, 12, 10), routine)}  # Thursday
+    weekend = {e["title"] for e in planner.routine_events(date(2026, 12, 12), routine)}  # Saturday
+    assert weekday == {"Work", "Dinner"} and weekend == {"Dinner"}

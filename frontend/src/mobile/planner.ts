@@ -17,7 +17,7 @@ interface Routine {
   day_start: string;
   day_end: string;
   markers: { title: string; at: string }[];
-  blocks: { title: string; start: string; end: string; category?: string }[];
+  blocks: { title: string; start: string; end: string; category?: string; days?: string[] }[];
 }
 export const ROUTINE: Routine = { day_start: "05:00", day_end: "21:00", markers: [], blocks: [], ...(routineFile as Partial<Routine>) };
 export const GOALS = ((goalsFile as { goals?: Record<string, any>[] }).goals ?? []) as Record<string, any>[];
@@ -49,11 +49,12 @@ function matchActivities(events: Ev[], activities: Act[]) {
 }
 
 function routineEvents(day: string): Ev[] {
-  return ROUTINE.blocks.map((b, i) => ({
+  const wd = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date(`${day}T12:00:00`).getDay()];
+  return ROUTINE.blocks.flatMap((b, i) => (b.days?.length && !b.days.some((d) => d.toLowerCase().slice(0, 3) === wd) ? [] : [{
     id: `routine-${day}-${i}`, title: b.title, start: `${day}T${b.start}`, end: `${day}T${b.end}`, all_day: false,
     category: (b.category ?? "personal") as Category, sport: null, key_reason: null, description: null, location: null,
     source: "routine",
-  }));
+  }]));
 }
 
 export function dayPlan(day: string, events: Ev[], activities: Act[]) {

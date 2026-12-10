@@ -69,6 +69,8 @@ jobs:
                       </intent-filter>
                       <meta-data android:name="android.appwidget.provider" android:resource="@xml/day_widget_info" />
                   </receiver>
+                  <service android:name=".DayWidgetService" android:exported="false"
+                      android:permission="android.permission.BIND_REMOTEVIEWS" />
               </application>"""
           assert xml.count("</application>") == 1
           open(path, "w").write(xml.replace("</application>", receiver.strip("\n"), 1))

@@ -3,9 +3,12 @@ import { AUTH_EVENT } from "../api";
 import { clearData } from "./data";
 import { isSignedIn, signIn, signOut, verifyCode } from "./garmin";
 import { PhoneApp } from "./PhoneApp";
+import { markStarted } from "./ota";
 import { applyTheme, savedTheme } from "./theme";
 
 applyTheme(savedTheme());
+// the screens started: confirm to the updater, or it rolls a fresh update back (ota.ts)
+void markStarted();
 
 function GarminLogin({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState("");

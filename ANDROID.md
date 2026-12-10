@@ -54,10 +54,20 @@ calendar in one category, start its line with the category, for example `study: 
 
 ## Updates
 
-Every change to the dashboard builds a new APK automatically (GitHub → **Actions** → *Android
-app*). To update, download it from the same page and install it over the old one. Your login
-and data are kept. Each build checks that it's signed with the same key as the last one, and
-won't publish if it isn't.
+**Most updates install themselves.** Each published build also uploads the app's screens as an
+over-the-air update (`web.zip` and `web-latest.json` on the same release page). When you open the
+app it checks for a newer one, downloads it in the background (its SHA-256 is checked), and a bar
+says **Update ready · Restart now**; otherwise it switches over the next time the app starts. If a
+new version fails to start, the previous one comes back by itself. You can also check from
+**⋯ → Check for updates**. The footer shows the version and build number.
+
+**Some updates need the APK** (changes to the widget or other native parts, marked by
+`NATIVE_LEVEL` in `MainActivity.java`). Then the bar says **New version needs an app install**:
+download the APK from the same page and install it over the old one. Your login and data are kept.
+Each build checks that it's signed with the same key as the last one, and won't publish if it isn't.
+
+A commit whose message contains `[no publish]` builds without releasing anything; run the workflow
+by hand (GitHub → **Actions** → *Android app* → **Run workflow**) to release it.
 
 - **"App not installed" or "conflicts with an existing package":** the new build was signed
   with a different key. That happens when no build ran for more than 7 days, because GitHub

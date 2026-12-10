@@ -3,7 +3,21 @@
   "appName": "Life Dashboard",
   "webDir": "dist-app",
   "plugins": {
-    "CapacitorHttp": { "enabled": true },
-    "CapacitorCookies": { "enabled": true }
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "CapacitorCookies": {
+      "enabled": true
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": "off",
+      "updateUrl": "",
+      "statsUrl": "",
+      "channelUrl": "",
+      "appReadyTimeout": 15000,
+      "autoDeletePrevious": true,
+      "autoDeleteFailed": true,
+      "resetWhenUpdate": true
+    }
   }
 }

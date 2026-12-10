@@ -8,6 +8,7 @@ import { MealsView } from "./MealsView";
 import { Icon } from "./icons";
 import { savedTheme, setTheme, type Theme } from "./theme";
 import { updateWidget } from "./widget";
+import { APK_PAGE, applyNow, checkForUpdate, type UpdateState, WEB_BUILD } from "./ota";
 
 const CalendarSettings = lazy(() => import("../components/CalendarSettings").then((m) => ({ default: m.CalendarSettings })));
 
@@ -40,6 +41,10 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
   const [upcoming, setUpcoming] = useState<Upcoming>({ configured: true, events: [] });
   const [refreshKey, setRefreshKey] = useState(0);
   const [menu, setMenu] = useState(false);
+  const [update, setUpdate] = useState<UpdateState>({ state: "current" });
+  useEffect(() => {
+    void checkForUpdate().then(setUpdate);
+  }, []);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [theme, setThemeState] = useState<Theme>(savedTheme);
   const pickTheme = (t: Theme) => (setTheme(t), setThemeState(t), void updateWidget(readiness));
@@ -111,6 +116,17 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
         </nav>
       )}
 
+      {update.state === "ready" && (
+        <button className="card ph-update" onClick={() => void applyNow(update.id)}>
+          <b>Update ready</b> · version {update.version}<span>Restart now</span>
+        </button>
+      )}
+      {update.state === "needs-apk" && (
+        <a className="card ph-update" href={APK_PAGE} target="_blank" rel="noreferrer">
+          <b>New version needs an app install</b> · {update.version}<span>Download</span>
+        </a>
+      )}
+
       {status?.last_error && <div className="card ph-error"><b>Garmin sync error:</b> {status.last_error}</div>}
 
       <main className="ph-main">
@@ -128,7 +144,7 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
             onAddCalendar={() => setCalendarOpen(true)}
           />
         )}
-        <footer className="app-foot">Life Dashboard · version {status?.version ?? "—"}</footer>
+        <footer className="app-foot">Life Dashboard · version {status?.version ?? "—"}{WEB_BUILD ? ` · build ${WEB_BUILD}` : ""}</footer>
       </main>
 
       <nav className="ph-tabs" aria-label="Views">
@@ -152,6 +168,9 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
               ))}
             </div>
             <button onClick={syncNow} disabled={status?.syncing}>Sync now</button>
+            <button onClick={() => (setUpdate({ state: "current" }), void checkForUpdate().then(setUpdate))}>
+              {update.state === "ready" ? "Update downloaded" : update.state === "needs-apk" ? "New APK available" : update.state === "error" ? "Update check failed · try again" : "Check for updates"}
+            </button>
             <button onClick={() => (setMenu(false), setCalendarOpen(true))}>Google Calendar…</button>
             <button className="danger" onClick={() => (setMenu(false), onSignOut())}>Sign out</button>
             <button className="ghost" onClick={() => setMenu(false)}>Close</button>

@@ -40,9 +40,24 @@ jobs:
 
       - name: Build the app's web files
         working-directory: frontend
+        env:
+          WEB_BUILD: ${{ github.run_number }} # the over-the-air update number (src/mobile/ota.ts)
         run: |
           npm ci --no-audit --no-fund
           npm run build:app
+
+      # The same screens as an over-the-air update: web.zip plus web-latest.json, which the
+      # installed app checks at launch. native_level says which APK they need (MainActivity.java).
+      - name: Package the over-the-air update
+        run: |
+          level=$(sed -n 's/.*NATIVE_LEVEL = \([0-9]*\);.*/\1/p' frontend/android-widget/src/main/java/io/github/henryjordaan8arch/lifedashboard/MainActivity.java)
+          test -n "$level"
+          (cd frontend/dist-app && zip -qr "$GITHUB_WORKSPACE/web.zip" .)
+          sha=$(sha256sum web.zip | cut -d' ' -f1)
+          printf '{"build": %s, "version": "%s", "native_level": %s, "url": "%s", "sha256": "%s"}\n' \
+            "${{ github.run_number }}" "$(cat VERSION)" "$level" \
+            "https://github.com/${{ github.repository }}/releases/download/android/web.zip" "$sha" > web-latest.json
+          cat web-latest.json
 
       - name: Create the Android project
         working-directory: frontend
@@ -186,4 +201,7 @@ jobs:
               --notes "Open this page on your phone and tap LifeDashboard.apk to install. See ANDROID.md."
           fi
           gh release upload android LifeDashboard.apk --clobber
+          # the update first, then the file that points the app at it
+          gh release upload android web.zip --clobber
+          gh release upload android web-latest.json --clobber
           gh release edit android --notes "Version $(cat VERSION) · built $(date -u '+%Y-%m-%d %H:%M UTC') from ${GITHUB_SHA::7}. Open this page on your phone and tap LifeDashboard.apk to install. See ANDROID.md."

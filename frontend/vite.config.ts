@@ -10,7 +10,11 @@ export default defineConfig(({ mode }) => ({
   // GitHub Pages lives under /<repo>/ and the Android app loads from disk, so use relative paths.
   base: mode === "static" || mode === "app" ? "./" : "/",
   plugins: [react()],
-  define: { __APP_VERSION__: JSON.stringify(version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(version),
+    // the Android app's update number (the CI run that built it; 0 locally), see src/mobile/ota.ts
+    __WEB_BUILD__: JSON.stringify(Number(process.env.WEB_BUILD ?? 0)),
+  },
   server: {
     port: 5173,
     proxy: { "/api": "http://127.0.0.1:8000" },

@@ -982,3 +982,7 @@ table.laps th:first-child, table.laps td:first-child { width: 64px; }
 .ph-detail-title { --c: var(--cat-other); display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 650; }
 .ph-detail-title .bar { width: 4px; align-self: stretch; border-radius: 2px; background: var(--c); }
 .ph-detail-sheet .ph-details { margin: 0; }
+/* over-the-air update ready / APK needed */
+.ph-update { display: flex; align-items: center; gap: 6px; margin: 0 14px 10px; padding: 12px 16px !important; border: none; width: calc(100% - 28px);
+  text-align: left; font-size: 13.5px; color: var(--ink); text-decoration: none; background: color-mix(in srgb, var(--accent) 12%, var(--surface)) !important; }
+.ph-update span { margin-left: auto; font-weight: 650; color: var(--accent); white-space: nowrap; }

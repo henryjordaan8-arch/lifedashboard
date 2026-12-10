@@ -122,6 +122,8 @@ public final class DayWidgetRenderer {
             int bc = band.equals("high") || band.equals("good") ? p.good : band.equals("low") ? p.warn : p.bad;
             TextPaint rp = text(bc, 13 * d, true);
             String rv = "Readiness " + ready.optInt("value");
+            // narrow widget: just the number, so the date keeps its room
+            if (title.measureText(date) + rp.measureText(rv) + 34 * d > w - 2 * pad) rv = String.valueOf(ready.optInt("value"));
             float rw = rp.measureText(rv) + 18 * d;
             fill.setColor(mix(bc, p.surface, 0.12f));
             c.drawRoundRect(new RectF(right - rw, y - 15 * d, right, y + 5 * d), 10 * d, 10 * d, fill);
@@ -155,7 +157,7 @@ public final class DayWidgetRenderer {
         c.drawText(TextUtils.ellipsize(sub.toString(), small, w - 2 * pad, TextUtils.TruncateAt.END).toString(), pad, y, small);
 
         // the timeline: as much of the day as fits at a readable scale, starting an hour before now
-        float top = y + 14 * d, bottom = h - pad;
+        float top = y + 16 * d, bottom = h - pad - 6 * d;
         float labelW = 26 * d, x0 = pad + labelW, x1 = w - pad;
         int from = day.optInt("from", 300), to = day.optInt("to", 1260);
         for (int i = 0; i < items.length(); i++) {
@@ -166,10 +168,12 @@ public final class DayWidgetRenderer {
         int visible = (int) Math.min(to - from, (bottom - top) * minPerPx);
         int start = Math.max(from, Math.min(to - visible, (nowMin / 60) * 60 - 60));
         int end = start + visible;
+        // begin on a whole hour, so nothing is cut off at the top
+        start = (start / 60) * 60;
         float scale = (bottom - top) / Math.max(1, end - start);
 
         c.save();
-        c.clipRect(pad, top - 6 * d, x1, bottom);
+        c.clipRect(pad, top - 7 * d, x1, bottom + 6 * d);
 
         Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         linePaint.setColor(p.line);

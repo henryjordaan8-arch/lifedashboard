@@ -19,6 +19,11 @@ A phone app with its own phone layout and three tabs at the bottom:
   The tab shows which days have which meals, each day's meals with macros and totals, and the
   week's daily averages; Home shows the day's meals too. Meals stay out of the week strip. A
   calendar used only for meals can be added as `meals: https://…` so every event in it counts.
+- **Home-screen widget, "Day timeline":** today as blocks, like Home's Blocks view: the work
+  band, events, meals and workouts, free slots, a "now" line, plus the date, readiness and free
+  time left. Long-press your home screen → **Widgets** → **Life Dashboard** → drag *Day timeline*
+  out (4×4, resizable). It shows what the app last loaded, so it's refreshed each time you open
+  the app; it redraws every 30 minutes to move the "now" line. Tap it to open the app.
 
 It signs in to Garmin itself, so it needs no computer, server or GitHub sync. It keeps the
 **last 12 months** of activities and the last 3 months of sleep and health data on the phone.

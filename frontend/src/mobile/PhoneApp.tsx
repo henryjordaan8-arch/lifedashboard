@@ -7,6 +7,7 @@ import { HomeView } from "./HomeView";
 import { MealsView } from "./MealsView";
 import { Icon } from "./icons";
 import { savedTheme, setTheme, type Theme } from "./theme";
+import { updateWidget } from "./widget";
 
 const CalendarSettings = lazy(() => import("../components/CalendarSettings").then((m) => ({ default: m.CalendarSettings })));
 
@@ -41,7 +42,7 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
   const [menu, setMenu] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [theme, setThemeState] = useState<Theme>(savedTheme);
-  const pickTheme = (t: Theme) => (setTheme(t), setThemeState(t));
+  const pickTheme = (t: Theme) => (setTheme(t), setThemeState(t), void updateWidget(readiness));
 
   useEffect(() => {
     const on = () => {
@@ -61,6 +62,7 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
       setReadiness(r);
       setUpcoming(u);
       setRefreshKey((k) => k + 1);
+      void updateWidget(r);
     } catch {
       /* the status pill shows sync errors */
     }

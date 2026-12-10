@@ -52,6 +52,33 @@ jobs:
           # Each build gets a higher version number, so Android installs it as an update.
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"$(cat ../VERSION)\"/" android/app/build.gradle
 
+      # The home-screen widget (frontend/android-widget): native code copied into the
+      # generated project, including a MainActivity that registers the widget's bridge.
+      - name: Add the home-screen widget
+        working-directory: frontend
+        run: |
+          test -f android/app/src/main/java/io/github/henryjordaan8arch/lifedashboard/MainActivity.java
+          cp -r android-widget/src/. android/app/src/
+          python3 - <<'PY'
+          path = "android/app/src/main/AndroidManifest.xml"
+          xml = open(path).read()
+          receiver = """
+                  <receiver android:name=".DayWidget" android:exported="false" android:label="@string/day_widget_label">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      </intent-filter>
+                      <meta-data android:name="android.appwidget.provider" android:resource="@xml/day_widget_info" />
+                  </receiver>
+              </application>"""
+          assert xml.count("</application>") == 1
+          open(path, "w").write(xml.replace("</application>", receiver.strip("\n"), 1))
+          PY
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          // renders the widget preview images (DayWidgetRendererTest)
+          dependencies { testImplementation 'org.robolectric:robolectric:4.14.1' }
+          GRADLE
+
       # Android only installs an update signed with the same key as the installed app.
       # The first build creates a key and keeps it in the Actions cache for the next
       # ones; an ANDROID_SIGNING_KEY secret (base64 keystore) takes precedence.
@@ -109,6 +136,19 @@ jobs:
           ./gradlew --no-daemon assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/LifeDashboard.apk"
 
+      # Pictures of the widget drawn from sample data, to check a change before it's released.
+      - name: Widget preview
+        continue-on-error: true
+        working-directory: frontend/android
+        run: ./gradlew --no-daemon testDebugUnitTest --tests '*DayWidgetRendererTest*'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: widget-preview
+          path: frontend/android/app/build/widget-preview/
+          if-no-files-found: ignore
+
       # Refuse to publish an APK that wouldn't install over the previous one.
       - name: Check the signature
         run: |
@@ -128,8 +168,9 @@ jobs:
           path: LifeDashboard.apk
 
       - name: Publish to the "android" release
-        # Only the default branch publishes; other branches just keep the artifact above.
-        if: github.ref_name == github.event.repository.default_branch
+        # Only the default branch publishes; other branches just keep the artifact above. A commit
+        # whose message contains [no publish] builds without releasing (run the workflow by hand to release it).
+        if: github.ref_name == github.event.repository.default_branch && !contains(github.event.head_commit.message, '[no publish]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

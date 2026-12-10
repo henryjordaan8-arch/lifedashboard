@@ -1,0 +1,21 @@
+{
+  "generated": "2026-12-10T11:00:00Z",
+  "theme": "system",
+  "readiness": { "value": 84, "band": "good", "label": "Ready for a hard session" },
+  "days": [
+    {
+      "date": "2026-12-10", "from": 300, "to": 1260, "allDay": [],
+      "items": [
+        { "s": 386, "e": 433, "t": "Gym: pull", "c": "sport-strength", "done": true, "bg": false, "lane": 0, "of": 2 },
+        { "s": 420, "e": 465, "t": "Oats & berries", "c": "cat-personal", "done": false, "bg": false, "lane": 1, "of": 2 },
+        { "s": 480, "e": 960, "t": "Work", "c": "cat-work", "done": false, "bg": true, "lane": 0, "of": 1 },
+        { "s": 600, "e": 660, "t": "Client meeting", "c": "cat-work", "done": false, "bg": false, "lane": 0, "of": 1 },
+        { "s": 750, "e": 795, "t": "Leftover pasta", "c": "cat-personal", "done": false, "bg": false, "lane": 0, "of": 1 },
+        { "s": 1080, "e": 1140, "t": "Intervals 6×800", "c": "sport-run", "done": false, "bg": false, "lane": 0, "of": 1 },
+        { "s": 1155, "e": 1200, "t": "Dinner", "c": "cat-personal", "done": false, "bg": false, "lane": 0, "of": 1 },
+        { "s": 1200, "e": 1260, "t": "Bed & read", "c": "cat-reading", "done": false, "bg": false, "lane": 0, "of": 1 }
+      ],
+      "free": [ { "s": 300, "e": 386 }, { "s": 960, "e": 1080 } ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="day_widget_label">Day timeline</string>
+    <string name="day_widget_description">Today\'s schedule as blocks, with free slots, meals and training</string>
+</resources>

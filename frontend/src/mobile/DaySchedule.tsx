@@ -12,7 +12,7 @@ const MEAL_WORD: Record<string, RegExp> = {
   breakfast: /\b(breakfast|brekkie|brunch)\b/i, lunch: /\blunch\b/i, dinner: /\b(dinner|supper)\b/i, snack: /\bsnacks?\b/i,
 };
 
-interface Item {
+export interface Item {
   key: string;
   start: number; // minutes since midnight
   end: number;
@@ -102,7 +102,7 @@ function fromMeal(m: Meal, nextStart: number | null): Item {
 }
 
 /** Gaps of at least MIN_FREE minutes between from and to that nothing covers. */
-function freeSlots(items: Item[], from: number, to: number): { start: number; end: number }[] {
+export function freeSlots(items: Item[], from: number, to: number): { start: number; end: number }[] {
   const busy = items.map((i) => [Math.max(from, i.start), Math.min(to, i.end)] as const).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
   const out: { start: number; end: number }[] = [];
   let t = from;
@@ -115,7 +115,7 @@ function freeSlots(items: Item[], from: number, to: number): { start: number; en
 }
 
 /** Side-by-side lanes for overlapping blocks. */
-function lanes(items: Item[]): Map<string, { lane: number; of: number }> {
+export function lanes(items: Item[]): Map<string, { lane: number; of: number }> {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
   const out = new Map<string, { lane: number; of: number }>();
   let group: Item[] = [], groupEnd = -1, ends: number[] = [];
@@ -137,6 +137,28 @@ function lanes(items: Item[]): Map<string, { lane: number; of: number }> {
   flush();
   return out;
 }
+
+/** The day's timed items (events, meals, workouts not in the calendar) and its all-day events. */
+export function buildDay(plan: DayPlan | null, meals: Meal[]): { allDay: CalEvent[]; items: Item[] } {
+  if (!plan) return { allDay: [], items: [] };
+  const timedMeals = meals.filter((m) => !m.all_day);
+  // A routine "Dinner" block gives way to the planned dinner from the calendar.
+  const events = plan.events.filter(
+    (e) => !e.all_day && !(e.category !== "training" && e.source === "routine" && timedMeals.some((m) => MEAL_WORD[m.slot].test(e.title))),
+  );
+  const starts = [...events.map((e) => mins(e.start)), ...timedMeals.map((m) => mins(m.start))].sort((a, b) => a - b);
+  const items: Item[] = [
+    ...events.map(fromEvent),
+    ...plan.unplanned_activities.map(fromActivity),
+    ...timedMeals.map((m) => fromMeal(m, starts.find((s) => s > mins(m.start)) ?? null)),
+  ].sort((a, b) => a.start - b.start || b.end - a.end);
+  return { allDay: plan.events.filter((e) => e.all_day), items };
+}
+
+export const windowMinutes = (plan: DayPlan | null) => ({
+  from: plan?.window ? mins(`xxxxxxxxxxx${plan.window.start}`) : 5 * 60,
+  to: plan?.window ? mins(`xxxxxxxxxxx${plan.window.end}`) : 21 * 60,
+});
 
 export function DaySchedule({
   plan, meals, day, today, configured, onAddCalendar,
@@ -163,24 +185,9 @@ export function DaySchedule({
   const date = new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long" });
   const now = new Date();
   const nowMin = day === today ? now.getHours() * 60 + now.getMinutes() : day < today ? 24 * 60 : -1;
-  const winFrom = plan?.window ? mins(`xxxxxxxxxxx${plan.window.start}`) : 5 * 60;
-  const winTo = plan?.window ? mins(`xxxxxxxxxxx${plan.window.end}`) : 21 * 60;
+  const { from: winFrom, to: winTo } = windowMinutes(plan);
 
-  const { allDay, items } = useMemo(() => {
-    if (!plan) return { allDay: [] as CalEvent[], items: [] as Item[] };
-    const timedMeals = meals.filter((m) => !m.all_day);
-    // A routine "Dinner" block gives way to the planned dinner from the calendar.
-    const events = plan.events.filter(
-      (e) => !e.all_day && !(e.category !== "training" && e.source === "routine" && timedMeals.some((m) => MEAL_WORD[m.slot].test(e.title))),
-    );
-    const starts = [...events.map((e) => mins(e.start)), ...timedMeals.map((m) => mins(m.start))].sort((a, b) => a - b);
-    const all: Item[] = [
-      ...events.map(fromEvent),
-      ...plan.unplanned_activities.map(fromActivity),
-      ...timedMeals.map((m) => fromMeal(m, starts.find((s) => s > mins(m.start)) ?? null)),
-    ].sort((a, b) => a.start - b.start || b.end - a.end);
-    return { allDay: plan.events.filter((e) => e.all_day), items: all };
-  }, [plan, meals]);
+  const { allDay, items } = useMemo(() => buildDay(plan, meals), [plan, meals]);
 
   const free = useMemo(() => freeSlots(items, winFrom, winTo), [items, winFrom, winTo]);
   const freeTotal = free.reduce((t, f) => t + (f.end - Math.max(f.start, Math.min(f.end, nowMin))), 0);

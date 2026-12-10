@@ -101,9 +101,27 @@ public final class DayWidgetRenderer {
         return now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
     }
 
-    private static JSONObject today(String json, Calendar now) {
-        String date = String.format(Locale.ROOT, "%04d-%02d-%02d",
-            now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH));
+    static String iso(Calendar c) {
+        return String.format(Locale.ROOT, "%04d-%02d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
+    }
+
+    private static boolean sameDay(Calendar a, Calendar b) {
+        return iso(a).equals(iso(b));
+    }
+
+    /** "Today", "Tomorrow", "Yesterday", or null for other days. */
+    private static String relative(Calendar day, Calendar now) {
+        Calendar t = (Calendar) now.clone();
+        if (sameDay(day, t)) return "Today";
+        t.add(Calendar.DAY_OF_MONTH, 1);
+        if (sameDay(day, t)) return "Tomorrow";
+        t.add(Calendar.DAY_OF_MONTH, -2);
+        if (sameDay(day, t)) return "Yesterday";
+        return null;
+    }
+
+    private static JSONObject dayData(String json, Calendar day) {
+        String date = iso(day);
         try {
             JSONArray days = new JSONObject(json).getJSONArray("days");
             for (int i = 0; i < days.length(); i++) if (days.getJSONObject(i).getString("date").equals(date)) return days.getJSONObject(i);
@@ -118,7 +136,7 @@ public final class DayWidgetRenderer {
     /** Height of the fixed header, in dp. */
     static final float HEADER_DP = 62f;
 
-    public static Bitmap renderHeader(String json, int w, float d, boolean dark, Calendar now) {
+    public static Bitmap renderHeader(String json, int w, float d, boolean dark, Calendar now, Calendar shown) {
         int h = Math.round(HEADER_DP * d);
         Bitmap bmp = Bitmap.createBitmap(Math.max(1, w), h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
@@ -128,8 +146,10 @@ public final class DayWidgetRenderer {
         TextPaint title = text(p.ink, 16 * d, true);
         TextPaint small = text(p.muted, 12 * d, false);
 
-        String date = now.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.LONG, Locale.getDefault()) + ", "
-            + now.get(Calendar.DAY_OF_MONTH) + " " + now.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.getDefault());
+        String date = shown.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.LONG, Locale.getDefault()) + ", "
+            + shown.get(Calendar.DAY_OF_MONTH) + " " + shown.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.getDefault());
+        boolean isToday = sameDay(shown, now);
+        String rel = relative(shown, now);
         float y = pad + 14 * d;
         float right = w - pad;
         JSONObject ready = null;
@@ -138,7 +158,7 @@ public final class DayWidgetRenderer {
         } catch (Exception ignored) {
             // no data yet
         }
-        if (ready != null) {
+        if (ready != null && isToday) {
             String band = ready.optString("band");
             int bc = band.equals("high") || band.equals("good") ? p.good : band.equals("low") ? p.warn : p.bad;
             TextPaint rp = text(bc, 13 * d, true);
@@ -153,26 +173,27 @@ public final class DayWidgetRenderer {
         }
         c.drawText(TextUtils.ellipsize(date, title, right - pad, TextUtils.TruncateAt.END).toString(), pad, y, title);
 
-        JSONObject day = today(json, now);
+        JSONObject day = dayData(json, shown);
         String sub;
         if (day == null) {
-            sub = "Open Life Dashboard to load today";
+            sub = (rel != null && !isToday ? rel + " · " : "") + "Open Life Dashboard to load " + (isToday ? "today" : "this day");
         } else {
-            int nowMin = nowMinutes(now), freeLeft = 0;
+            // today: free time still ahead; other days: all of it
+            int nowMin = isToday ? nowMinutes(now) : sameOrBefore(shown, now) ? 24 * 60 : 0, freeLeft = 0;
             JSONArray free = day.optJSONArray("free");
             if (free != null) for (int i = 0; i < free.length(); i++) {
                 JSONObject f = free.optJSONObject(i);
                 freeLeft += Math.max(0, f.optInt("e") - Math.max(f.optInt("s"), nowMin));
             }
-            StringBuilder sb = new StringBuilder(freeLeft >= 30 ? len(freeLeft) + " free from now" : "No free time left");
+            StringBuilder sb = new StringBuilder();
+            if (rel != null && !isToday) sb.append(rel).append(" · ");
+            if (isToday) sb.append(freeLeft >= 30 ? len(freeLeft) + " free from now" : "No free time left");
+            else sb.append(freeLeft >= 30 ? len(freeLeft) + " free" : "No free time");
             JSONArray allDay = day.optJSONArray("allDay");
             if (allDay != null) for (int i = 0; i < allDay.length(); i++) sb.append(" · ").append(allDay.optString(i));
             sub = sb.toString();
         }
         c.drawText(TextUtils.ellipsize(sub, small, w - 2 * pad, TextUtils.TruncateAt.END).toString(), pad, y + 19 * d, small);
-        Paint line = new Paint();
-        line.setColor(p.line);
-        c.drawRect(0, h - Math.max(1, d), w, h, line);
         return bmp;
     }
 
@@ -187,7 +208,11 @@ public final class DayWidgetRenderer {
         /** extra space above startMin, so the first hour label isn't cut off. */
         public final float topPad;
 
-        Timeline(Bitmap bitmap, int startMin, float pxPerMin, float topPad) {
+        /** minute to open on: an hour before now today, else just before the first item. */
+        public final int openAt;
+
+        Timeline(Bitmap bitmap, int startMin, float pxPerMin, float topPad, int openAt) {
+            this.openAt = openAt;
             this.bitmap = bitmap;
             this.startMin = startMin;
             this.pxPerMin = pxPerMin;
@@ -205,16 +230,20 @@ public final class DayWidgetRenderer {
             return Bitmap.createBitmap(bitmap, 0, Math.min(y0, bitmap.getHeight() - 1), bitmap.getWidth(), hgt);
         }
 
-        /** The slice to open on: an hour before now. */
+        public int openSlice() {
+            return sliceFor(openAt);
+        }
+
         public int sliceFor(int minute) {
             float y = topPad + (minute - startMin) * pxPerMin;
             return Math.max(0, Math.min(sliceCount() - 1, (int) (y / (SLICE_MIN * pxPerMin))));
         }
     }
 
-    public static Timeline renderTimeline(String json, int w, float d, boolean dark, Calendar now) {
+    public static Timeline renderTimeline(String json, int w, float d, boolean dark, Calendar now, Calendar shown) {
         Palette p = palette(dark);
-        JSONObject day = today(json, now);
+        JSONObject day = dayData(json, shown);
+        boolean isToday = sameDay(shown, now);
         JSONArray items = day == null ? new JSONArray() : day.optJSONArray("items");
         JSONArray free = day == null ? new JSONArray() : day.optJSONArray("free");
         if (items == null) items = new JSONArray();
@@ -233,7 +262,8 @@ public final class DayWidgetRenderer {
         c.drawColor(p.surface);
 
         float pad = 14 * d, labelW = 28 * d, x0 = pad + labelW, x1 = w - pad;
-        int nowMin = nowMinutes(now);
+        // past days count as all done, future ones as all ahead
+        int nowMin = isToday ? nowMinutes(now) : sameOrBefore(shown, now) ? 24 * 60 : -1;
         java.util.function.IntFunction<Float> Y = m -> topPad + (m - start) * ppm;
 
         Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -331,7 +361,7 @@ public final class DayWidgetRenderer {
         }
 
         // now
-        if (day != null && nowMin >= start && nowMin <= end) {
+        if (day != null && isToday && nowMin >= start && nowMin <= end) {
             float ny = Y.apply(nowMin);
             Paint np = new Paint(Paint.ANTI_ALIAS_FLAG);
             np.setColor(p.bad);
@@ -339,7 +369,16 @@ public final class DayWidgetRenderer {
             c.drawLine(x0 - 4 * d, ny, x1, ny, np);
             c.drawCircle(x0 - 4 * d, ny, 4 * d, np);
         }
-        return new Timeline(bmp, start, ppm, topPad);
+        int first = -1;
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject it = items.optJSONObject(i);
+            if (!it.optBoolean("bg") && (first < 0 || it.optInt("s") < first)) first = it.optInt("s");
+        }
+        return new Timeline(bmp, start, ppm, topPad, isToday ? nowMinutes(now) - 60 : first >= 0 ? first - 30 : 7 * 60);
+    }
+
+    private static boolean sameOrBefore(Calendar a, Calendar b) {
+        return iso(a).compareTo(iso(b)) <= 0;
     }
 
     private static void drawTick(Canvas c, Palette p, float cx, float cy, float d) {

@@ -44,7 +44,7 @@ public class DayWidgetRendererTest {
     }
 
     /** The widget as placed: rounded card, header, then slices from the opening scroll position. */
-    private static Bitmap opened(String json, int wDp, int hDp, float d, boolean dark, Calendar now) {
+    private static Bitmap opened(String json, int wDp, int hDp, float d, boolean dark, Calendar now, Calendar shown) {
         int w = Math.round(wDp * d), h = Math.round(hDp * d);
         Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
@@ -53,12 +53,25 @@ public class DayWidgetRendererTest {
         c.drawRoundRect(new RectF(0, 0, w, h), 22 * d, 22 * d, bg);
         c.save();
         c.clipRect(0, 0, w, h - 10 * d);
-        Bitmap header = DayWidgetRenderer.renderHeader(json, w, d, dark, now);
+        Bitmap header = DayWidgetRenderer.renderHeader(json, w - Math.round(84 * d), d, dark, now, shown);
         c.drawBitmap(header, 0, 0, null);
-        DayWidgetRenderer.Timeline t = DayWidgetRenderer.renderTimeline(json, w, d, dark, now);
-        int nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        // the ‹ › buttons, roughly as the layout places them
+        Paint btn = new Paint(Paint.ANTI_ALIAS_FLAG);
+        btn.setColor(dark ? 0xFF1E1E23 : 0xFFF4F3EF);
+        Paint arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        arrow.setColor(dark ? 0xFFF5F5F3 : 0xFF0B0B0B);
+        arrow.setTextSize(22 * d);
+        arrow.setTextAlign(Paint.Align.CENTER);
+        float cy = header.getHeight() / 2f;
+        String[] arrows = {"‹", "›"};
+        for (int k = 0; k < 2; k++) {
+            float cx = w - 10 * d - 17 * d - (1 - k) * 40 * d;
+            c.drawCircle(cx, cy, 17 * d, btn);
+            c.drawText(arrows[k], cx, cy + 7 * d, arrow);
+        }
+        DayWidgetRenderer.Timeline t = DayWidgetRenderer.renderTimeline(json, w, d, dark, now, shown);
         float y = header.getHeight();
-        for (int i = t.sliceFor(nowMin - 60); i < t.sliceCount() && y < h; i++) {
+        for (int i = t.openSlice(); i < t.sliceCount() && y < h; i++) {
             Bitmap s = t.slice(i);
             c.drawBitmap(s, 0, y, null);
             y += s.getHeight();
@@ -73,11 +86,16 @@ public class DayWidgetRendererTest {
         now.set(2026, Calendar.DECEMBER, 10, 12, 1, 0);
         float d = 2.75f;
         String json = sample();
-        save(opened(json, 330, 400, d, false, now), "widget-light.png");
-        save(opened(json, 330, 400, d, true, now), "widget-dark.png");
-        save(opened(json, 250, 260, d, false, now), "widget-small.png");
-        save(opened(null, 330, 200, d, false, now), "widget-no-data.png");
-        DayWidgetRenderer.Timeline full = DayWidgetRenderer.renderTimeline(json, Math.round(330 * d), d, true, now);
+        Calendar tomorrow = (Calendar) now.clone();
+        tomorrow.add(Calendar.DAY_OF_MONTH, 1);
+        Calendar later = (Calendar) now.clone();
+        later.add(Calendar.DAY_OF_MONTH, 3);
+        save(opened(json, 330, 400, d, false, now, now), "widget-light.png");
+        save(opened(json, 330, 400, d, true, now, now), "widget-dark.png");
+        save(opened(json, 330, 400, d, true, now, tomorrow), "widget-tomorrow-dark.png");
+        save(opened(json, 250, 260, d, false, now, now), "widget-small.png");
+        save(opened(json, 330, 200, d, false, now, later), "widget-no-data.png");
+        DayWidgetRenderer.Timeline full = DayWidgetRenderer.renderTimeline(json, Math.round(330 * d), d, true, now, now);
         save(full.bitmap, "widget-whole-day-dark.png");
         assertTrue(full.sliceCount() > 20);
     }

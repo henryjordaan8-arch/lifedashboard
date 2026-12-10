@@ -1,6 +1,6 @@
 /**
- * Feeds the home-screen widget (android-widget/, native): today's and tomorrow's
- * timeline, worked out here exactly as the Home schedule's Blocks view does.
+ * Feeds the home-screen widget (android-widget/, native): the timeline of yesterday
+ * to six days ahead, worked out here exactly as the Home schedule's Blocks view does.
  */
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { api } from "../api";
@@ -42,7 +42,8 @@ export async function updateWidget(readiness: Readiness | null) {
   if (!Capacitor.isNativePlatform()) return;
   try {
     const today = isoDay(new Date());
-    const days = await Promise.all([today, isoDay(addDays(new Date(), 1))].map(dayPayload));
+    // yesterday to six days ahead: what the widget's ‹ › buttons can step through
+    const days = await Promise.all([-1, 0, 1, 2, 3, 4, 5, 6].map((n) => (n === 0 ? today : isoDay(addDays(new Date(), n)))).map(dayPayload));
     const data = {
       generated: new Date().toISOString(),
       theme: savedTheme(),

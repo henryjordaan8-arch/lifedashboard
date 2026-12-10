@@ -2,4 +2,6 @@
 <resources>
     <string name="day_widget_label">Day timeline</string>
     <string name="day_widget_description">Today\'s schedule as blocks, with free slots, meals and training</string>
+    <string name="day_widget_prev">Previous day</string>
+    <string name="day_widget_next">Next day</string>
 </resources>

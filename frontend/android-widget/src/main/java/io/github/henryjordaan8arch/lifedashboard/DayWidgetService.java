@@ -13,7 +13,8 @@ public class DayWidgetService extends RemoteViewsService {
     static DayWidgetRenderer.Timeline timeline(Context context, AppWidgetManager manager, int id) {
         String json = DayWidget.data(context);
         float[] sz = DayWidget.size(context, manager, id);
-        return DayWidgetRenderer.renderTimeline(json, (int) sz[0], sz[1], DayWidget.dark(context, json), Calendar.getInstance());
+        return DayWidgetRenderer.renderTimeline(json, (int) sz[0] + Math.round(84 * sz[1]), sz[1], DayWidget.dark(context, json),
+            Calendar.getInstance(), DayWidget.shownDay(context, id));
     }
 
     @Override

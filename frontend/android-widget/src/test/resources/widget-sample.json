@@ -124,6 +124,90 @@
           "e": 1080
         }
       ]
+    },
+    {
+      "date": "2026-12-11",
+      "from": 300,
+      "to": 1260,
+      "allDay": [
+        "Mum's birthday"
+      ],
+      "items": [
+        {
+          "s": 360,
+          "e": 420,
+          "t": "Easy run 8 km",
+          "c": "sport-run",
+          "done": false,
+          "bg": false,
+          "lane": 0,
+          "of": 1
+        },
+        {
+          "s": 420,
+          "e": 450,
+          "t": "Oats & berries",
+          "c": "cat-personal",
+          "done": false,
+          "bg": false,
+          "lane": 0,
+          "of": 1
+        },
+        {
+          "s": 480,
+          "e": 960,
+          "t": "Work",
+          "c": "cat-work",
+          "done": false,
+          "bg": true,
+          "lane": 0,
+          "of": 1
+        },
+        {
+          "s": 900,
+          "e": 960,
+          "t": "Dentist",
+          "c": "cat-personal",
+          "done": false,
+          "bg": false,
+          "lane": 0,
+          "of": 1
+        },
+        {
+          "s": 1155,
+          "e": 1200,
+          "t": "Dinner",
+          "c": "cat-personal",
+          "done": false,
+          "bg": false,
+          "lane": 0,
+          "of": 1
+        },
+        {
+          "s": 1200,
+          "e": 1260,
+          "t": "Bed & read",
+          "c": "cat-reading",
+          "done": false,
+          "bg": false,
+          "lane": 0,
+          "of": 1
+        }
+      ],
+      "free": [
+        {
+          "s": 300,
+          "e": 360
+        },
+        {
+          "s": 450,
+          "e": 480
+        },
+        {
+          "s": 960,
+          "e": 1155
+        }
+      ]
     }
   ]
 }

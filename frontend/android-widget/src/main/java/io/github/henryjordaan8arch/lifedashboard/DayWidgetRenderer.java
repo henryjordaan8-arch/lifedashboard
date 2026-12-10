@@ -317,6 +317,8 @@ public final class DayWidgetRenderer {
             fill.setColor(past ? mix(col, p.surface, 0.5f) : col);
             c.drawRoundRect(new RectF(r.left, r.top, r.left + 3 * d, r.bottom), 1.5f * d, 1.5f * d, fill);
 
+            c.save();
+            c.clipRect(r.left, r.top, r.right - 4 * d, r.bottom); // a long title never spills out of its block
             float textRight = r.right - 6 * d - (done ? 20 * d : 0);
             TextPaint tp = text(past ? p.muted : p.ink, 13 * d, true);
             boolean tall = r.height() >= 36 * d;
@@ -324,6 +326,7 @@ public final class DayWidgetRenderer {
             String t = TextUtils.ellipsize(it.optString("t"), tp, Math.max(0, textRight - r.left - 10 * d), TextUtils.TruncateAt.END).toString();
             c.drawText(t, r.left + 10 * d, ty, tp);
             if (tall) c.drawText(hm(s) + "–" + hm(e), r.left + 10 * d, ty + 15 * d, text(past ? p.muted : p.ink2, 11 * d, false));
+            c.restore();
             if (done) drawTick(c, p, r.right - 12 * d, r.top + (tall ? 12 * d : r.height() / 2), d);
         }
 

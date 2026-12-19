@@ -1001,3 +1001,10 @@ table.laps th:first-child, table.laps td:first-child { width: 64px; }
 .ph-progress i { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
 .ph-coach-preview { margin: 0; max-height: 40vh; overflow: auto; background: var(--surface-2); border-radius: 12px; padding: 10px 12px;
   font-size: 11px; line-height: 1.45; white-space: pre; }
+/* phone header: Export for coach button beside the sync pill */
+.ph-top-actions { display: flex; align-items: center; gap: 8px; }
+.ph-coach-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 10px; border-radius: 999px; border: none;
+  background: var(--ink); color: var(--surface) !important; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ph-top > div:first-child { min-width: 0; }
+.ph-date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 390px) { .ph-coach-btn { padding: 7px; } .ph-coach-btn span { display: none; } }

@@ -1,7 +1,7 @@
 /** Small line icons for the phone layout (stroke follows the text colour). */
 import type { Sport } from "../types";
 
-type Name = Sport | "study" | "home" | "fitness" | "meals" | "more" | "check" | "chevron";
+type Name = Sport | "study" | "home" | "fitness" | "meals" | "more" | "check" | "chevron" | "export";
 
 const PATHS: Record<Name, React.ReactNode> = {
   run: (
@@ -43,6 +43,7 @@ const PATHS: Record<Name, React.ReactNode> = {
   ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   chevron: <path d="M9 5l7 7-7 7" />,
+  export: <path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V19a1.5 1.5 0 001.5 1.5h11A1.5 1.5 0 0019 19v-6.5" />,
 };
 
 export function Icon({ name, size = 20, className }: { name: Name; size?: number; className?: string }) {

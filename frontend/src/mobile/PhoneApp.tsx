@@ -103,11 +103,16 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
           <div className="ph-date">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</div>
           <h1>{route.tab === "home" ? "Today" : route.tab === "meals" ? "Meals" : "Fitness"}</h1>
         </div>
-        <button className={`ph-pill ${status?.last_error ? "err" : ""}`} onClick={() => setMenu(true)} title={status?.last_error ?? undefined}>
-          <span className="dot" />
-          {pill}
-          <Icon name="more" size={18} className="ph-more" />
-        </button>
+        <div className="ph-top-actions">
+          <button className="ph-coach-btn" onClick={() => setCoachOpen(true)} aria-label="Export for coach">
+            <Icon name="export" size={17} /><span>Coach</span>
+          </button>
+          <button className={`ph-pill ${status?.last_error ? "err" : ""}`} onClick={() => setMenu(true)} title={status?.last_error ?? undefined}>
+            <span className="dot" />
+            {pill}
+            <Icon name="more" size={18} className="ph-more" />
+          </button>
+        </div>
       </header>
 
       {route.tab === "fitness" && (
@@ -173,7 +178,6 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
             <button onClick={() => (setUpdate({ state: "current" }), void checkForUpdate().then(setUpdate))}>
               {update.state === "ready" ? "Update downloaded" : update.state === "needs-apk" ? "New APK available" : update.state === "error" ? "Update check failed · try again" : "Check for updates"}
             </button>
-            <button onClick={() => (setMenu(false), setCoachOpen(true))}>Export for coach…</button>
             <button onClick={() => (setMenu(false), setCalendarOpen(true))}>Google Calendar…</button>
             <button className="danger" onClick={() => (setMenu(false), onSignOut())}>Sign out</button>
             <button className="ghost" onClick={() => setMenu(false)}>Close</button>

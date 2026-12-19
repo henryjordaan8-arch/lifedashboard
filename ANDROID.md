@@ -24,7 +24,7 @@ A phone app with its own phone layout and three tabs at the bottom:
   time left. Long-press your home screen → **Widgets** → **Life Dashboard** → drag *Day timeline*
   out (4×4, resizable). It shows what the app last loaded, so it's refreshed each time you open
   the app; it redraws every 30 minutes to move the "now" line. Tap it to open the app.
-- **Export for coach** (⋯ menu): the last 14 / 28 / 56 days as JSON to paste into a chat with an
+- **Export for coach** (the **Coach** button at the top): the last 14 / 28 / 56 days as JSON to paste into a chat with an
   AI coach (spec: `docs/coach-export.md`), the same as the desktop version's button. The phone
   fetches the full details from Garmin when you tap **Build export** (about a minute), then
   **Copy for chat**. Read-only.

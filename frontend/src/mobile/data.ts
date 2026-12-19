@@ -107,7 +107,7 @@ async function fetchVo2(start: string, end: string): Promise<Cache["vo2"]> {
 }
 
 let profile: { displayName: string; profileId?: number } | null = null;
-async function userProfile() {
+export async function userProfile() {
   if (!profile) {
     const prof = await garminGet<{ displayName?: string; profileId?: number }>("/userprofile-service/socialProfile");
     if (!prof?.displayName) throw new Error("Couldn't read your Garmin profile");
@@ -115,7 +115,7 @@ async function userProfile() {
   }
   return profile;
 }
-const userName = async () => (await userProfile()).displayName;
+export const userName = async () => (await userProfile()).displayName;
 
 /** Merge rows by date, newer wins. */
 function byDate<T extends { date: string }>(old: T[], fresh: T[], from: string): T[] {

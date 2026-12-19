@@ -11,6 +11,7 @@ units and rounding follow docs/coach-export.md (the spec) ("coach-export-1"):
 from __future__ import annotations
 
 import json
+import math
 import re
 from datetime import date, datetime, timedelta
 from typing import Any, Callable
@@ -46,14 +47,20 @@ def _num(v: Any) -> float | None:
     return f if f == f else None  # NaN
 
 
+def _round(f: float, digits: int = 0) -> float:
+    """Halves round up (2.5 -> 3), like the phone app's Math.round; Python's round() would give 2."""
+    k = 10 ** digits
+    return math.floor(f * k + 0.5) / k
+
+
 def _int(v: Any) -> int | None:
     f = _num(v)
-    return None if f is None else int(round(f))
+    return None if f is None else int(_round(f))
 
 
 def _r(v: Any, digits: int) -> float | None:
     f = _num(v)
-    return None if f is None else round(f, digits)
+    return None if f is None else _round(f, digits)
 
 
 def _pos(v: Any, digits: int = 0) -> float | int | None:
@@ -61,13 +68,13 @@ def _pos(v: Any, digits: int = 0) -> float | int | None:
     f = _num(v)
     if not f:
         return None
-    return int(round(f)) if digits == 0 else round(f, digits)
+    return int(_round(f)) if digits == 0 else _round(f, digits)
 
 
 def _mmss(seconds: float | None) -> str | None:
     if not seconds or seconds <= 0:
         return None
-    s = int(round(seconds))
+    s = int(_round(seconds))
     return f"{s // 60}:{s % 60:02d}"
 
 
@@ -78,7 +85,7 @@ def _pace_km(speed_ms: Any) -> str | None:
 
 def _speed_kmh(speed_ms: Any) -> float | None:
     v = _num(speed_ms)
-    return round(v * 3.6, 1) if v and v > 0 else None
+    return _round(v * 3.6, 1) if v and v > 0 else None
 
 
 def _hm(local: Any) -> str | None:
@@ -135,7 +142,7 @@ def _kg(grams_or_kg: Any) -> float | None:
     v = _num(grams_or_kg)
     if not v:
         return None
-    return round(v / 1000 if v > 500 else v, 1)  # Garmin stores body weight in grams
+    return _round(v / 1000 if v > 500 else v, 1)  # Garmin stores body weight in grams
 
 
 # ------------------------------------------------------------------ activities
@@ -148,7 +155,7 @@ def _swim_pool_m(raw: dict) -> float | None:
     v = _num(raw.get("poolLength"))
     if not v:
         return None
-    return round(v / 100 if v > 100 else v, 1)  # usually centimetres
+    return _round(v / 100 if v > 100 else v, 1)  # usually centimetres
 
 
 def _activity(raw: dict) -> Json:
@@ -160,7 +167,7 @@ def _activity(raw: dict) -> Json:
         "start_local": str(raw.get("startTimeLocal") or "")[:16] or None,
         "type": t,
         "name": raw.get("activityName"),
-        "distance_km": round(dist / 1000, 2) if dist else None,
+        "distance_km": _round(dist / 1000, 2) if dist else None,
         "duration_s": _pos(raw.get("duration")),
         "moving_s": _pos(raw.get("movingDuration")),
         "elapsed_s": _pos(raw.get("elapsedDuration")),
@@ -176,13 +183,13 @@ def _activity(raw: dict) -> Json:
         "sweat_loss_ml": _pos(raw.get("waterEstimated")),
         "temp_min_c": _int(raw.get("minTemperature")),
         "temp_max_c": _int(raw.get("maxTemperature")),
-        "rpe": (round(rpe / 10) if rpe > 10 else int(rpe)) if rpe else None,  # watch stores 10-100
+        "rpe": (int(_round(rpe / 10)) if rpe > 10 else int(rpe)) if rpe else None,  # watch stores 10-100
         "feel": _int(raw.get("directWorkoutFeel")),
         "workout_name": _first(raw, "workoutName", "workoutTitle"),
     }
     zones = [_num(raw.get(f"hrTimeInZone_{i}")) for i in range(1, 6)]
     if any(zones):
-        out["hr_zone_s"] = [int(round(z or 0)) for z in zones]
+        out["hr_zone_s"] = [int(_round(z or 0)) for z in zones]
 
     if t in RUN:
         stride = _num(raw.get("avgStrideLength"))
@@ -193,7 +200,7 @@ def _activity(raw: dict) -> Json:
             "cadence_spm": _pos(_first(raw, "averageRunningCadenceInStepsPerMinute", "averageRunCadence")),
             "gct_ms": _pos(raw.get("avgGroundContactTime")),
             "vo_cm": _pos(raw.get("avgVerticalOscillation"), 1),
-            "stride_m": round(stride / 100, 2) if stride else None,
+            "stride_m": _round(stride / 100, 2) if stride else None,
             "vertical_ratio_pct": _pos(raw.get("avgVerticalRatio"), 1),
             "avg_power_w": _pos(raw.get("avgPower")),
         })
@@ -244,7 +251,7 @@ def _activity(raw: dict) -> Json:
         "resp_rate_avg": _pos(raw.get("avgRespirationRate"), 1),
         "resp_rate_max": _pos(raw.get("maxRespirationRate"), 1),
         "vo2max_after": _pos(raw.get("vO2MaxValue"), 1),
-        "power_zone_s": [int(round(z or 0)) for z in power_zones] if t in BIKE and any(power_zones) else None,
+        "power_zone_s": [int(_round(z or 0)) for z in power_zones] if t in BIKE and any(power_zones) else None,
         "device": _first(raw, "deviceName", "productDisplayName"),
         "notes": raw.get("description"),
     })
@@ -278,7 +285,7 @@ def _lap_run_bike(lap: dict, n: int, bike: bool) -> Json:
             "cadence_spm": _pos(lap.get("averageRunCadence")),
             "gct_ms": _pos(lap.get("groundContactTime")),
             "vo_cm": _pos(lap.get("verticalOscillation"), 1),
-            "stride_m": round(stride / 100, 2) if stride else None,
+            "stride_m": _round(stride / 100, 2) if stride else None,
             "vertical_ratio_pct": _pos(lap.get("verticalRatio"), 1),
         })
     return out
@@ -292,7 +299,7 @@ def _lap_swim(lap: dict, n: int) -> Json:
     dist = _num(lap.get("distance")) or 0
     secs = _num(lap.get("duration")) or 0
     if not dist:
-        return {"rest_s": int(round(secs))}
+        return {"rest_s": int(_round(secs))}
     lengths = []
     for ln in lap.get("lengthDTOs") or []:
         if not isinstance(ln, dict):
@@ -348,10 +355,10 @@ def _daily(day: str, sleep: Any, hrv: Any, stats: Any, ready: Any, weight: Any) 
     })
     dto = (sleep or {}).get("dailySleepDTO") or {} if isinstance(sleep, dict) else {}
     secs = _num(dto.get("sleepTimeSeconds"))
-    h = lambda k: round(_num(dto.get(k)) / 3600, 2) if _num(dto.get(k)) else None  # noqa: E731
+    h = lambda k: _round(_num(dto.get(k)) / 3600, 2) if _num(dto.get(k)) else None  # noqa: E731
     if secs:
         out.update({
-            "sleep_h": round(secs / 3600, 2),
+            "sleep_h": _round(secs / 3600, 2),
             "sleep_score": _int(((dto.get("sleepScores") or {}).get("overall") or {}).get("value")),
             "bed_local": _hm(dto.get("sleepStartTimestampLocal")),
             "wake_local": _hm(dto.get("sleepEndTimestampLocal")),
@@ -382,7 +389,7 @@ def _daily(day: str, sleep: Any, hrv: Any, stats: Any, ready: Any, weight: Any) 
         "steps": _pos(st.get("totalSteps")),
         "kcal_total": _pos(st.get("totalKilocalories")),
         "kcal_active": _pos(st.get("activeKilocalories")),
-        "intensity_min": int(round((mod or 0) + 2 * (vig or 0))) if (mod or vig) else None,
+        "intensity_min": int(_round((mod or 0) + 2 * (vig or 0))) if (mod or vig) else None,
         "floors_up": _pos(st.get("floorsAscended")),
         "resp_waking_avg": _pos(st.get("avgWakingRespirationValue"), 1),
     })
@@ -541,17 +548,17 @@ def _fitness(store: Store, start: str, end: str, missing: list[str]) -> Json:
         hist, prev = [], base[-1]["5k"] if base else None
         for p in preds:
             if p.get("5k") and p["5k"] != prev:
-                hist.append([p["date"], int(round(p["5k"]))])
+                hist.append([p["date"], int(_round(p["5k"]))])
                 prev = p["5k"]
         out["race_pred_s"] = _clean({
-            "latest": {k: int(round(last[k])) for k in ("5k", "10k", "half", "marathon") if last.get(k)},
+            "latest": {k: int(_round(last[k])) for k in ("5k", "10k", "half", "marathon") if last.get(k)},
             "history_5k": hist,
         })
 
     gear = store.get_one("gear", "latest")
     if gear:
         shoes = [s for s in nz.shoes(gear.get("gear"), gear.get("stats") or {}) if not s.get("retired")]
-        out["gear"] = [_clean({"name": s["name"], "total_km": round(s["km"]), "max_km": s.get("max_km")}) for s in shoes]
+        out["gear"] = [_clean({"name": s["name"], "total_km": int(_round(s["km"])), "max_km": s.get("max_km")}) for s in shoes]
 
     # training status and load, per day
     status = store.get_daily("trainingstatus", start, end)
@@ -578,7 +585,7 @@ def _fitness(store: Store, start: str, end: str, missing: list[str]) -> Json:
     latest_ready = next((e for raw in reversed(list(ready.values()))
                          for e in (raw if isinstance(raw, list) else [raw]) if isinstance(e, dict) and e.get("recoveryTime") is not None), None)
     if latest_ready:
-        out["recovery_time_h"] = round(_num(latest_ready["recoveryTime"]) / 60, 1)
+        out["recovery_time_h"] = _round(_num(latest_ready["recoveryTime"]) / 60, 1)
     else:
         missing.append("recovery_time_h")
     return _clean(out)

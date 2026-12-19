@@ -10,6 +10,7 @@ import { savedTheme, setTheme, type Theme } from "./theme";
 import { updateWidget } from "./widget";
 import { APK_PAGE, applyNow, checkForUpdate, type UpdateState, WEB_BUILD } from "./ota";
 
+const CoachExportSheet = lazy(() => import("./CoachExportSheet").then((m) => ({ default: m.CoachExportSheet })));
 const CalendarSettings = lazy(() => import("../components/CalendarSettings").then((m) => ({ default: m.CalendarSettings })));
 
 const DEFAULT_TARGETS: SleepTargets = { wake: "05:00", bed: "21:00" };
@@ -46,6 +47,7 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
     void checkForUpdate().then(setUpdate);
   }, []);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
   const [theme, setThemeState] = useState<Theme>(savedTheme);
   const pickTheme = (t: Theme) => (setTheme(t), setThemeState(t), void updateWidget(readiness));
 
@@ -171,11 +173,17 @@ export function PhoneApp({ onSignOut }: { onSignOut: () => void }) {
             <button onClick={() => (setUpdate({ state: "current" }), void checkForUpdate().then(setUpdate))}>
               {update.state === "ready" ? "Update downloaded" : update.state === "needs-apk" ? "New APK available" : update.state === "error" ? "Update check failed · try again" : "Check for updates"}
             </button>
+            <button onClick={() => (setMenu(false), setCoachOpen(true))}>Export for coach…</button>
             <button onClick={() => (setMenu(false), setCalendarOpen(true))}>Google Calendar…</button>
             <button className="danger" onClick={() => (setMenu(false), onSignOut())}>Sign out</button>
             <button className="ghost" onClick={() => setMenu(false)}>Close</button>
           </div>
         </div>
+      )}
+      {coachOpen && (
+        <Suspense fallback={null}>
+          <CoachExportSheet syncedUntil={status?.last_sync?.slice(0, 10) ?? null} onClose={() => setCoachOpen(false)} />
+        </Suspense>
       )}
       {calendarOpen && (
         <Suspense fallback={null}>

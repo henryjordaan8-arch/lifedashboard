@@ -994,3 +994,10 @@ table.laps th:first-child, table.laps td:first-child { width: 64px; }
 .coach-row .btn.primary { margin-top: 0; padding: 7px 14px; }
 .coach-preview { margin: 0; max-height: 50vh; overflow: auto; background: var(--surface-2); border-radius: 12px; padding: 12px 14px;
   font-size: 11.5px; line-height: 1.45; white-space: pre; }
+/* phone: Export for coach */
+.ph-coach { gap: 12px; }
+.ph-coach .warn { color: var(--warn); }
+.ph-progress { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.ph-progress i { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
+.ph-coach-preview { margin: 0; max-height: 40vh; overflow: auto; background: var(--surface-2); border-radius: 12px; padding: 10px 12px;
+  font-size: 11px; line-height: 1.45; white-space: pre; }

@@ -74,6 +74,13 @@ class Store:
         ).fetchone()
         return json.loads(row[0]) if row else None
 
+    def get_latest_before(self, kind: str, day: str) -> tuple[str, Any] | None:
+        """The most recent (day, payload) of `kind` strictly before `day`, if any."""
+        row = self.conn.execute(
+            "SELECT day, payload FROM daily WHERE kind = ? AND day < ? ORDER BY day DESC LIMIT 1", (kind, day)
+        ).fetchone()
+        return (row[0], json.loads(row[1])) if row else None
+
     # --- activities -----------------------------------------------------
     def put_activities(self, items: Iterable[tuple[int, str, Any]]) -> None:
         now = _now()

@@ -1,11 +1,12 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
 /** Full-size overlay for an enlarged chart. Esc, the ✕ button or a click outside closes it. */
-export function ChartModal({ title, subtitle, onClose, children }: {
+export function ChartModal({ title, subtitle, onClose, children, footer = "Hover the chart for details · Esc to close" }: {
   title: string;
   subtitle?: ReactNode;
   onClose: () => void;
   children: ReactNode;
+  footer?: string;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -31,7 +32,7 @@ export function ChartModal({ title, subtitle, onClose, children }: {
           <button ref={closeRef} className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
         </div>
         {children}
-        <div className="modal-foot muted">Hover the chart for details · Esc to close</div>
+        <div className="modal-foot muted">{footer}</div>
       </div>
     </div>
   );

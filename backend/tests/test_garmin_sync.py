@@ -124,8 +124,34 @@ class ExtrasClient:
 
 def test_sync_extras_stores_what_it_can():
     store, today = Store(":memory:"), date(2026, 9, 30)
-    assert garmin.sync_extras(ExtrasClient(), store, today) == 4
+    # race predictions, threshold, weight, shoes and heart-rate zones; FTP and the coach extras fail here
+    assert garmin.sync_extras(ExtrasClient(), store, today) == 5
     assert store.get_one("racepred", "2026-09-30")["time5K"] == 1300
     assert store.get_one("weight", "2026-09-30")["weight"] == 74000
     assert store.get_one("gear", "latest")["stats"] == {"a": {"totalDistance": 1000}}
     assert store.get_one("lt", "2026-09-30") and not store.get_one("ftp", "2026-09-30")
+
+
+class CoachExtrasClient(ExtrasClient):
+    def get_user_profile(self):
+        return {"userData": {"birthDate": "1995-04-12", "height": 182, "weight": 74000},
+                "emailAddress": "someone@example.com", "displayName": "me"}
+
+    def get_training_status(self, day):
+        return {"mostRecentTrainingStatus": {"latestTrainingStatusData": {"1": {"calendarDate": day}}}}
+
+    def get_endurance_score(self, start, end):
+        return {"overallScore": 6500}
+
+    def get_hill_score(self, start, end):
+        return {"overallScore": 55}
+
+
+def test_sync_extras_for_coach_export(monkeypatch):
+    monkeypatch.setattr(garmin, "REQUEST_PAUSE_S", 0)
+    store, today = Store(":memory:"), date(2026, 9, 30)
+    garmin.sync_extras(CoachExtrasClient(), store, today)
+    profile = store.get_one("profile", "latest")
+    assert profile == {"userData": {"birthDate": "1995-04-12", "height": 182, "weight": 74000}}  # no email kept
+    assert len(store.get_daily("trainingstatus", "2026-08-01", "2026-09-30")) == garmin.STATUS_DAYS
+    assert store.get_one("endurance", "latest") == {"overallScore": 6500}

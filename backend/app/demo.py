@@ -187,6 +187,7 @@ def seed(
     hrv_base, rhr_base = 62.0, 47.0
     fatigue = 0.0
     act_id = 9_000_000_000
+    acute = chronic = 0.0  # training load, for the demo's training status
     span = max(days, min(activity_days, 730))
 
     for i in range(span, -1, -1):
@@ -292,6 +293,30 @@ def seed(
                 **detail,
             })])
         fatigue = max(0.0, fatigue * 0.6 + load_today / 200)
+        acute = acute + (load_today - acute) / 7
+        chronic = chronic + (load_today - chronic) / 28
+        if i < 56:
+            ratio = acute / chronic if chronic else 1.0
+            store.put_daily("trainingstatus", day, {
+                "mostRecentTrainingStatus": {"latestTrainingStatusData": {"1": {
+                    "calendarDate": day,
+                    "trainingStatusFeedbackPhrase": "PRODUCTIVE_1" if 0.8 <= ratio <= 1.3 else "MAINTAINING_1",
+                    "fitnessTrend": 3,
+                    "acuteTrainingLoadDTO": {
+                        "dailyTrainingLoadAcute": round(acute * 7), "dailyTrainingLoadChronic": round(chronic * 7),
+                        "dailyAcuteChronicWorkloadRatio": round(ratio, 2),
+                        "acwrStatus": "OPTIMAL" if 0.8 <= ratio <= 1.3 else "HIGH" if ratio > 1.3 else "LOW",
+                    },
+                }}},
+                "mostRecentTrainingLoadBalance": {"metricsTrainingLoadBalanceDTOMap": {"1": {
+                    "monthlyLoadAerobicLow": round(chronic * 28 * 0.55), "monthlyLoadAerobicHigh": round(chronic * 28 * 0.33),
+                    "monthlyLoadAnaerobic": round(chronic * 28 * 0.12),
+                    "monthlyLoadAerobicLowTargetMin": 450, "monthlyLoadAerobicLowTargetMax": 900,
+                    "monthlyLoadAerobicHighTargetMin": 300, "monthlyLoadAerobicHighTargetMax": 600,
+                    "monthlyLoadAnaerobicTargetMin": 80, "monthlyLoadAnaerobicTargetMax": 250,
+                    "trainingBalanceFeedbackPhrase": "BALANCED",
+                }}},
+            })
 
         # VO2 max rising slowly with fitness.
         store.put_daily("maxmetrics", day, [{
@@ -324,6 +349,10 @@ def seed(
                   "shoe-b": {"totalDistance": 98300, "totalActivities": 12},
                   "shoe-c": {"totalDistance": 745000, "totalActivities": 88}},
     })
+    store.put_daily("profile", "latest", {"userData": {"birthDate": "1995-04-12", "height": 182.0, "weight": 74000.0}})
+    store.put_daily("hrzones", "latest", [{"sport": "DEFAULT", "zone1Floor": 110, "zone2Floor": 130, "zone3Floor": 148,
+                                           "zone4Floor": 163, "zone5Floor": 176, "maxHeartRateUsed": 192}])
+    store.set_meta("activities_synced_until", today.isoformat())
     store.set_meta("demo_seeded_for", today.isoformat())
 
 

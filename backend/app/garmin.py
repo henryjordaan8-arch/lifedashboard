@@ -24,6 +24,7 @@ REQUEST_PAUSE_S = 0.4
 # Lap splits are fetched per activity: recent runs/rides (aerobic decoupling) and a
 # year of swims (best 200 m / 400 m efforts for CSS; swims are few, so it's cheap).
 SPLITS_DAYS = 60
+STATUS_DAYS = 56  # training status per day: the longest coach export window
 SWIM_SPLITS_DAYS = 365
 
 
@@ -240,5 +241,29 @@ def sync_extras(client: Any, store: Store, today: date) -> int:
     attempt("cycling FTP", lambda: store.put_daily("ftp", t, client.get_cycling_ftp()))
     attempt("weight", weight)
     attempt("shoes", shoes)
+
+    # For the coach export: profile basics, heart-rate zones, training status and scores.
+    def profile() -> None:
+        user = (client.get_user_profile() or {}).get("userData") or {}
+        keep = ("birthDate", "height", "weight", "lactateThresholdHeartRate")  # nothing else (no email etc.)
+        store.put_daily("profile", "latest", {"userData": {k: user.get(k) for k in keep if user.get(k) is not None}})
+
+    def training_status() -> None:
+        first = today - timedelta(days=STATUS_DAYS - 1)
+        d = first
+        while d <= today:
+            day = d.isoformat()
+            if (today - d).days <= REFRESH_RECENT_DAYS or not store.has_daily("trainingstatus", day):
+                store.put_daily("trainingstatus", day, client.get_training_status(day) or {})
+                time.sleep(REQUEST_PAUSE_S)
+            d += timedelta(days=1)
+
+    score_from = (today - timedelta(days=120)).isoformat()
+    attempt("profile", profile)
+    attempt("heart-rate zones", lambda: store.put_daily(
+        "hrzones", "latest", client.connectapi("/biometric-service/heartRateZones") or []))
+    attempt("training status", training_status)
+    attempt("endurance score", lambda: store.put_daily("endurance", "latest", client.get_endurance_score(score_from, t) or {}))
+    attempt("hill score", lambda: store.put_daily("hill", "latest", client.get_hill_score(score_from, t) or {}))
     store.set_meta("extras_synced_until", t)
     return done

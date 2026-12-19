@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import auth, calendar_feed, demo, garmin, normalize, planner, readiness, scoring, sport
+from . import auth, calendar_feed, coach_export, demo, garmin, normalize, planner, readiness, scoring, sport
 from .config import BACKEND_DIR, Settings, calendar_sources, settings as default_settings
 from .store import Store
 
@@ -171,12 +171,18 @@ def create_app(cfg: Settings = default_settings, store: Store | None = None) -> 
             "last_counts": state.last_counts,
             "calendar_configured": cfg.demo_mode or bool(calendar_sources(cfg)),
             "version": _version(),
+            "activities_synced_until": store.get_meta("activities_synced_until"),
         }
 
     @app.post("/api/sync")
     async def sync_now() -> dict[str, Any]:
         await asyncio.to_thread(run_sync, True)
         return status()
+
+    @app.get("/api/export/coach")
+    def export_coach(days: int = Query(28, ge=7, le=56)) -> Response:
+        """The last `days` days as compact JSON for an AI coach (coach_export.py). Read-only."""
+        return Response(coach_export.text(store, days), media_type="application/json")
 
     @app.get("/api/sleep")
     def sleep(days: int = Query(30, ge=1, le=365)) -> dict[str, Any]:

@@ -8,6 +8,8 @@ export interface Status {
   last_error: string | null;
   calendar_configured: boolean;
   version?: string;
+  /** last day the backend fetched activities (coach export freshness) */
+  activities_synced_until?: string | null;
 }
 
 export interface HrvDay {

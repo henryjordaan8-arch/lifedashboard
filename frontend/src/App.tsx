@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { api, APP } from "./api";
 import { STATIC } from "./static";
 import { AlertsBar } from "./components/AlertsBar";
+import { CoachExport } from "./components/CoachExport";
 import { ReadinessCard } from "./components/ReadinessCard";
 import { SportView } from "./components/SportView";
 import { TodayView } from "./components/TodayView";
@@ -51,6 +52,7 @@ export function App({ onSignOut }: { onSignOut?: (() => void) | null }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -128,6 +130,11 @@ export function App({ onSignOut }: { onSignOut?: (() => void) | null }) {
           >
             {status?.syncing ? "Syncing…" : STATIC ? "Refresh" : "Sync now"}
           </button>
+          {!APP && !STATIC && (
+            <button className="btn ghost" onClick={() => setCoachOpen(true)} title="Copy the last weeks as JSON for an AI coach">
+              Export for coach
+            </button>
+          )}
           {APP && (
             <button className="btn ghost" onClick={() => setCalendarOpen(true)} title="Google Calendar links">
               Calendar
@@ -141,6 +148,7 @@ export function App({ onSignOut }: { onSignOut?: (() => void) | null }) {
         </div>
       </header>
 
+      {coachOpen && <CoachExport syncedUntil={status?.activities_synced_until} onClose={() => setCoachOpen(false)} />}
       {calendarOpen && (
         <Suspense fallback={null}>
           <CalendarSettings onClose={() => (setCalendarOpen(false), load())} />

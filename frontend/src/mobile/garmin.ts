@@ -199,6 +199,40 @@ const expiresSoon = (t: Tokens) => {
   return Number.isFinite(exp) && Date.now() / 1000 > exp - 900;
 };
 
+/** A Garmin write that failed, with its HTTP status (404 = already gone). */
+export class GarminHttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+/**
+ * POST or DELETE to Garmin Connect, for the Garmin workouts buttons only (garminWorkouts.ts).
+ * Nothing else in the app writes to Garmin.
+ */
+export async function garminSend<T = unknown>(method: "POST" | "DELETE", path: string, body?: unknown): Promise<T> {
+  if (!tokens) throw new SignInNeeded("Not signed in to Garmin");
+  if (expiresSoon(tokens)) await refresh();
+  const call = () =>
+    CapacitorHttp.request({
+      method,
+      url: `${API}${path}`,
+      data: body,
+      headers: { ...NATIVE_HEADERS, Authorization: `Bearer ${tokens!.access}`, Accept: "application/json",
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
+      readTimeout: 30000,
+    });
+  let res = await call();
+  if (res.status === 401) {
+    await refresh();
+    res = await call();
+  }
+  if (res.status === 401 || res.status === 403) throw new SignInNeeded("Garmin login needed");
+  if (res.status >= 400) throw new GarminHttpError(res.status, `Garmin ${method} failed (HTTP ${res.status})`);
+  if (res.status === 204 || res.data === "" || res.data == null) return null as T;
+  return json(res) as T;
+}
+
 /** GET a Garmin Connect API path (e.g. "/activitylist-service/..."), refreshing the login as needed. */
 export async function garminGet<T = unknown>(path: string, params?: Record<string, string>): Promise<T> {
   if (!tokens) throw new SignInNeeded("Not signed in to Garmin");

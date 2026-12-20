@@ -1,5 +1,5 @@
 import { isUnlocked, resume, STATIC, staticGet, unlock } from "./static";
-import type { Activity, CalEvent, SleepTargets, DayPlan, Meal, Readiness, SleepNight, SportData, SportKey, Status, Week } from "./types";
+import type { Activity, CalEvent, SleepTargets, DayPlan, GarminWorkoutPanel, Meal, Readiness, SleepNight, SportData, SportKey, Status, Week } from "./types";
 
 /** The Android app (`npm run build:app`): no backend; src/mobile/local.ts answers instead. */
 export const APP = import.meta.env.VITE_APP === "1";
@@ -66,6 +66,15 @@ export const api = {
     ),
   /** Android app only: meals from the Meals calendar, start..end inclusive. */
   meals: (start: string, end: string) => get<{ configured: boolean; meals: Meal[] }>(`/api/meals?start=${start}&end=${end}`),
+  /** Garmin workouts panel (docs/garmin-workouts.md): listing never calls Garmin; the actions do. */
+  garminWorkouts: () => get<GarminWorkoutPanel>("/api/garmin-workouts"),
+  workoutAction: (eventId: string, action: "send" | "update" | "retry") =>
+    get<{ ok: boolean; message: string }>(`/api/garmin-workouts/${encodeURIComponent(eventId)}/${action}`, { method: "POST" }),
+  deleteWorkout: (eventId: string) =>
+    get<{ ok: boolean; message: string }>(`/api/garmin-workouts/${encodeURIComponent(eventId)}`, {
+      method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: true }),
+    }),
+  sendNewWorkouts: () => get<{ ok: boolean; sent: number; message: string }>("/api/garmin-workouts/send-new", { method: "POST" }),
   keySessions: (days: number) => get<{ events: CalEvent[] }>(`/api/key-sessions?days=${days}`).then((r) => r.events),
   week: (date: string) => get<Week>(`/api/week?date=${date}`),
   tick: (week_start: string, goal_id: string, done: boolean) =>

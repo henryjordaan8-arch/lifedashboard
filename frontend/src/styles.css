@@ -1008,3 +1008,33 @@ table.laps th:first-child, table.laps td:first-child { width: 64px; }
 .ph-top > div:first-child { min-width: 0; }
 .ph-date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 390px) { .ph-coach-btn { padding: 7px; } .ph-coach-btn span { display: none; } }
+/* Garmin workouts panel (desktop Today, phone Fitness → Training) */
+.gw-card .card-head { align-items: flex-start; }
+.gw-all { white-space: nowrap; }
+.gw-rows { display: flex; flex-direction: column; }
+.gw-row + .gw-row { border-top: 1px solid var(--grid); }
+.gw-line { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.gw-main { flex: 1; min-width: 0; display: grid; grid-template-columns: 82px 1fr auto; gap: 10px; align-items: center; border: none;
+  background: transparent; padding: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.gw-date { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.gw-name { font-weight: 600; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gw-sport { font-size: 11px; font-weight: 650; color: var(--muted); margin-right: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.gw-status { font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--surface-2); color: var(--ink-2); }
+.gw-status.s-new { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.gw-status.s-sent { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
+.gw-status.s-changed { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.gw-status.s-removed, .gw-status.s-error { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+.gw-act { white-space: nowrap; flex: none; }
+.btn.gw-act.primary { margin-top: 0; padding: 7px 14px; }
+.btn.danger { color: var(--bad); }
+.gw-msg { font-size: 12.5px; margin: -4px 0 8px; }
+.gw-msg.ok { color: var(--good); }
+.gw-msg.bad { color: var(--bad); }
+.gw-preview { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.gw-steps { line-height: 1.5; }
+.gw-setup { font-size: 13px; line-height: 1.5; }
+.gw-setup code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+.phone .gw-main { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+.gw-date { white-space: nowrap; }
+.phone .gw-line { flex-wrap: wrap; }
+.phone .gw-act { margin-left: auto; }

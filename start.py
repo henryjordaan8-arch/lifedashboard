@@ -182,7 +182,7 @@ def main() -> int:
         say("No Garmin login saved yet. Run  python3 start.py --login  once (or use --demo to look around).")
     if not demo and not any(env_value(k) for k in (
         "GCAL_ICS_URLS", "GCAL_TRAINING_ICS_URLS", "GCAL_WORK_ICS_URLS", "GCAL_STUDY_ICS_URLS",
-        "GCAL_READING_ICS_URLS", "GCAL_PERSONAL_ICS_URLS",
+        "GCAL_READING_ICS_URLS", "GCAL_PERSONAL_ICS_URLS", "GCAL_COACH_ICS_URLS",
     )):
         say("No Google Calendar link in backend/.env yet: the Today view and Upcoming will be empty.")
 

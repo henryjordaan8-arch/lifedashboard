@@ -401,3 +401,61 @@ def calendar_events(start: date, end: date) -> list[dict[str, Any]]:
     today = date.today()
     out.append(ev(today + timedelta(days=12), "Statistics exam", (9, 0), 120, "study"))
     return [e for e in out if start.isoformat() <= e["start"][:10] < end.isoformat()]
+
+
+# ---------- coach calendar with [garmin] blocks (Garmin workouts panel) ----------
+
+_COACH_BLOCK = {
+    "name": "3 x 1.6 km checkpoint", "sport": "run",
+    "steps": [
+        {"type": "warmup", "time_s": 900},
+        {"repeat": 3, "steps": [
+            {"type": "interval", "distance_m": 1600, "pace": ["4:25", "4:18"]},
+            {"type": "recovery", "time_s": 180},
+        ]},
+        {"type": "cooldown", "time_s": 600},
+    ],
+}
+
+
+def coach_events(start: date, end: date) -> list[dict[str, Any]]:
+    """Demo AI-calendar events: a run with a valid block, a bike with two options, and a broken block."""
+    today = date.today()
+    import json as _json
+
+    def ev(uid: str, d: date, hhmm: str, title: str, block: str) -> dict[str, Any]:
+        return {"id": uid, "uid": uid, "title": title, "start": f"{d.isoformat()}T{hhmm}", "end": f"{d.isoformat()}T{hhmm}",
+                "all_day": False, "status": None,
+                "description": f"Readable session notes.<br>[garmin]<br>{block}<br>[/garmin]"}
+
+    bike = lambda name, w: _json.dumps({"name": name, "sport": "bike", "steps": [  # noqa: E731
+        {"type": "warmup", "time_s": 600}, {"repeat": 3, "steps": [{"type": "interval", "time_s": 720, "power": [w - 10, w + 10]},
+                                                                {"type": "recovery", "time_s": 300}]},
+        {"type": "cooldown", "time_s": 600}]})
+    out = [
+        ev("demo-coach-run@google.com", today, "06:00", "Run: 3 × 1.6 km checkpoint", _json.dumps(_COACH_BLOCK)),
+        ev("demo-coach-bike-a@google.com", today + timedelta(days=4), "17:30", "Bike option A: sweet spot", bike("Sweet spot 3x12", 245)),
+        ev("demo-coach-bike-b@google.com", today + timedelta(days=4), "17:30", "Bike option B: threshold", bike("Threshold 3x12", 265)),
+        ev("demo-coach-swim@google.com", today + timedelta(days=6), "06:00", "Swim: CSS set", '{"name": "CSS", "sport": "swim", "steps": []}'),
+    ]
+    return [e for e in out if start.isoformat() <= e["start"][:10] < end.isoformat()]
+
+
+class DemoGarmin:
+    """Stands in for Garmin in demo mode: remembers workouts in memory, never calls out."""
+
+    def __init__(self) -> None:
+        self.workouts: dict[int, dict[str, Any]] = {}
+        self.next_id = 1_000_000
+
+    def upload_workout(self, payload: dict[str, Any]) -> dict[str, Any]:
+        self.next_id += 1
+        self.workouts[self.next_id] = {**payload, "workoutId": self.next_id}
+        return {"workoutId": self.next_id}
+
+    def schedule_workout(self, workout_id: int | str, date_str: str) -> dict[str, Any]:
+        self.workouts[int(workout_id)]["scheduledDate"] = date_str
+        return {"workoutScheduleId": int(workout_id) + 1, "calendarDate": date_str}
+
+    def delete_workout(self, workout_id: int | str) -> None:
+        self.workouts.pop(int(workout_id), None)

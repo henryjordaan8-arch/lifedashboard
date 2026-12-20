@@ -40,6 +40,8 @@ class Settings:
     gcal_study_urls: list[str] = field(default_factory=lambda: _list("GCAL_STUDY_ICS_URLS"))
     gcal_reading_urls: list[str] = field(default_factory=lambda: _list("GCAL_READING_ICS_URLS"))
     gcal_personal_urls: list[str] = field(default_factory=lambda: _list("GCAL_PERSONAL_ICS_URLS"))
+    # The AI coach's calendar: shown like GCAL_ICS_URLS, and scanned for [garmin] workout blocks.
+    gcal_coach_urls: list[str] = field(default_factory=lambda: _list("GCAL_COACH_ICS_URLS"))
     key_session_keywords: list[str] = field(
         default_factory=lambda: _list("KEY_SESSION_KEYWORDS")
     )
@@ -92,4 +94,10 @@ def calendar_sources(cfg: Settings) -> list[tuple[str | None, str]]:
         + [("study", u) for u in cfg.gcal_study_urls]
         + [("reading", u) for u in cfg.gcal_reading_urls]
         + [("personal", u) for u in cfg.gcal_personal_urls]
+        + [(None, u) for u in cfg.gcal_coach_urls]
     )
+
+
+def coach_sources(cfg: Settings) -> list[tuple[str | None, str]]:
+    """The AI coach's calendar(s): the only ones scanned for [garmin] workout blocks."""
+    return [(None, u) for u in cfg.gcal_coach_urls]

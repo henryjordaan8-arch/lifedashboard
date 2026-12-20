@@ -3,6 +3,7 @@ import { api } from "../api";
 import { isoDay } from "../format";
 import type { CalEvent, DayPlan, Week } from "../types";
 import { DayTimeline } from "./DayTimeline";
+import { GarminWorkoutsCard } from "./GarminWorkoutsCard";
 import { KeySessionsCard } from "./KeySessionsCard";
 import { WeeklyChecklist } from "./WeeklyChecklist";
 
@@ -38,6 +39,7 @@ export function TodayView({ refreshKey }: { refreshKey: number }) {
         <DayTimeline plan={plan} day={day} onDay={setDay} />
       </div>
       <div className="span-5 stack">
+        <GarminWorkoutsCard refreshKey={refreshKey} />
         <KeySessionsCard events={keys} />
         <WeeklyChecklist week={week} onTick={tick} />
       </div>

@@ -337,3 +337,19 @@ export interface Meal {
   fat?: number;
   notes: string | null;
 }
+
+/** A row of the Garmin workouts panel (backend garmin_workouts.py / phone garminWorkouts.ts). */
+export interface GarminWorkoutRow {
+  event_id: string;
+  date: string;
+  title: string | null;
+  name: string | null;
+  sport: "run" | "bike" | "swim" | null;
+  status: "new" | "sent" | "changed" | "removed" | "error" | "past";
+  action: "send" | "update" | "delete" | "retry" | null;
+  preview: string | null;
+  error: string | null;
+  garmin_workout_id: string | null;
+  sent_at: string | null;
+}
+export interface GarminWorkoutPanel { configured: boolean; calendar_synced_at: string; rows: GarminWorkoutRow[] }

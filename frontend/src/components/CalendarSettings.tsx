@@ -25,6 +25,11 @@ export function CalendarSettings({ onClose }: { onClose: () => void }) {
           from its notes, e.g. <code>kcal 550 · P 40 · C 60 · F 15</code>. A calendar used only for meals can start
           with <code>meals: https://…</code> so every event in it counts.
         </p>
+        <p className="muted">
+          The AI coach's calendar: start its line with <code>coach: https://…</code>. Its events show as usual, and
+          workouts in them (between <code>[garmin]</code> and <code>[/garmin]</code>) appear under Fitness → Training,
+          ready to send to Garmin.
+        </p>
         <label htmlFor="ics">Calendar addresses</label>
         <textarea
           id="ics" rows={5} spellCheck={false} autoCapitalize="off" autoCorrect="off"

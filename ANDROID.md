@@ -28,6 +28,11 @@ A phone app with its own phone layout and three tabs at the bottom:
   AI coach (spec: `docs/coach-export.md`), the same as the desktop version's button. The phone
   fetches the full details from Garmin when you tap **Build export** (about a minute), then
   **Copy for chat**. Read-only.
+- **Garmin workouts** (Fitness → Training): structured workouts the AI coach writes into its
+  calendar (between `[garmin]` and `[/garmin]` in an event's notes) are listed with a preview.
+  **Send**, **Update on Garmin** or **Delete from Garmin** puts them in Garmin Connect, and from
+  there on the watch; nothing is sent until you press a button. Mark the coach's calendar by
+  starting its line in **⋯ → Google Calendar** with `coach:`. See `docs/garmin-workouts.md`.
 
 It signs in to Garmin itself, so it needs no computer, server or GitHub sync. It keeps the
 **last 12 months** of activities and the last 3 months of sleep and health data on the phone.

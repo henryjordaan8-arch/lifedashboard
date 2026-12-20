@@ -50,7 +50,7 @@ export const isCall = (title: string) => hasWord(title.toLowerCase(), CALL_WORDS
 // ---------- settings: one address per line, optionally "study: https://…" ----------
 
 /** meals: a calendar of meals (its line starts with "meals:"), shown on the Meals tab only. */
-export interface Source { category: Category | null; meals?: boolean; url: string }
+export interface Source { category: Category | null; meals?: boolean; coach?: boolean; url: string }
 
 export function sources(): Source[] {
   return parseSources(localStorage.getItem(URLS_KEY) ?? "");
@@ -65,9 +65,10 @@ export function parseSources(text: string): Source[] {
     const m = line.match(/^(\w+)\s*:\s*((?:https?|webcal):\/\/\S+)$/i);
     const prefix = m?.[1].toLowerCase();
     const meals = prefix === "meals" || prefix === "meal";
+    const coach = prefix === "coach"; // the AI coach's calendar: shown as usual, and scanned for [garmin] blocks
     const cat = prefix && CATEGORIES.includes(prefix as Category) ? (prefix as Category) : null;
-    const url = (cat || meals ? m![2] : line).replace(/^webcal:\/\//i, "https://");
-    return /^https?:\/\//i.test(url) ? [{ category: cat, meals, url }] : [];
+    const url = (cat || meals || coach ? m![2] : line).replace(/^webcal:\/\//i, "https://");
+    return /^https?:\/\//i.test(url) ? [{ category: cat, meals, coach, url }] : [];
   });
 }
 
@@ -179,6 +180,32 @@ export async function eventsBetween(start: string, end: string): Promise<CalEven
 }
 
 /** Meals are read from every calendar, so any calendar set up is enough. */
+export const hasCoachCalendar = () => sources().some((s) => s.coach);
+
+/** Events of the coach calendar(s) in [start, end), raw enough for the Garmin workouts panel. */
+export async function coachEventsBetween(start: string, end: string) {
+  const from = new Date(`${start}T00:00:00`).getTime();
+  const to = new Date(`${end}T00:00:00`).getTime();
+  const out: { uid: string; title: string; start: string; description: string; status: string | null }[] = [];
+  for (const src of sources()) {
+    if (!src.coach) continue;
+    try {
+      for (const o of occurrences(await feed(src.url), from, to)) {
+        out.push({
+          uid: o.item.uid || hash(`${o.item.summary}|${local(o.start)}`),
+          title: o.item.summary || "Untitled",
+          start: local(o.start),
+          description: o.item.description ?? "",
+          status: String(o.item.component.getFirstPropertyValue("status") ?? "").toUpperCase() || null,
+        });
+      }
+    } catch {
+      /* a broken calendar never stops the rest (and the secret URL is never logged) */
+    }
+  }
+  return out;
+}
+
 export const hasMealCalendar = () => sources().length > 0;
 
 // ---------- meals ----------

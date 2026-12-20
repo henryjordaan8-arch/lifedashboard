@@ -4,7 +4,8 @@
  */
 import { AUTH_EVENT } from "../api";
 import type { Status } from "../types";
-import { eventsBetween, hasMealCalendar, isCall, mealsBetween, sources } from "./calendar";
+import { coachEventsBetween, eventsBetween, hasCoachCalendar, hasMealCalendar, isCall, mealsBetween, sources } from "./calendar";
+import * as workouts from "./garminWorkouts";
 import * as data from "./data";
 import { SignInNeeded } from "./garmin";
 import { dayPlan, evaluateGoal, GOALS, keySessions } from "./planner";
@@ -137,6 +138,20 @@ export async function localGet(path: string, init?: RequestInit): Promise<unknow
       const events = await eventsBetween(q.get("start") ?? today, addDaysIso(q.get("end") ?? today, 1));
       return { events: events.filter((e) => !cat || e.category === cat) };
     }
+  }
+  // Garmin workouts panel (garminWorkouts.ts): the GET only reads the coach calendar; only the
+  // POST / DELETE routes, which the panel's buttons call, write to Garmin.
+  if (url.pathname === "/api/garmin-workouts") {
+    const configured = hasCoachCalendar();
+    if (configured) await workouts.refresh(await coachEventsBetween(addDaysIso(today, -workouts.PAST_DAYS), addDaysIso(today, workouts.WINDOW_DAYS + 1)), today);
+    return { configured, calendar_synced_at: new Date().toISOString().slice(0, 16), rows: workouts.panel(today) };
+  }
+  if (url.pathname === "/api/garmin-workouts/send-new" && init?.method === "POST") return workouts.sendNew(today);
+  const wk = url.pathname.match(/^\/api\/garmin-workouts\/(.+?)(?:\/(send|update|retry))?$/);
+  if (wk) {
+    const id = decodeURIComponent(wk[1]);
+    if (init?.method === "POST" && wk[2]) return workouts.act(id, wk[2]);
+    if (init?.method === "DELETE" && !wk[2]) return workouts.act(id, "delete", !!JSON.parse(String(init.body ?? "{}")).confirm);
   }
   const sport = url.pathname.match(/^\/api\/sport\/(run|ride|swim)$/);
   if (sport) return data.sportData(sport[1] as "run" | "ride" | "swim", num("days", 182));

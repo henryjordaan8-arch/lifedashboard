@@ -160,6 +160,8 @@ def parse_events(
                 "key_reason": key_reason(title, cat, sport, key_keywords),
                 "description": str(ev.get("DESCRIPTION") or "").strip() or None,
                 "location": str(ev.get("LOCATION") or "").strip() or None,
+                "uid": uid,
+                "status": str(ev.get("STATUS") or "").upper() or None,
             }
         )
     out.sort(key=lambda x: x["start"])

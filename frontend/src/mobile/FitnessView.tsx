@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { AlertsBar } from "../components/AlertsBar";
+import { GarminWorkoutsCard } from "../components/GarminWorkoutsCard";
 import { KeySessionsCard } from "../components/KeySessionsCard";
 import { ReadinessCard } from "../components/ReadinessCard";
 import { SleepCard } from "../components/SleepCard";
@@ -73,6 +74,7 @@ function Training({ upcoming, refreshKey, onAddCalendar }: { upcoming: Upcoming;
   }, [refreshKey]);
   return (
     <div className="ph-stack">
+      <GarminWorkoutsCard refreshKey={refreshKey} />
       <TrainingCalendar planned={upcoming.events} refreshKey={refreshKey} />
       <UpcomingCard events={upcoming.highlights ?? []} configured={upcoming.configured} onSetUp={onAddCalendar} />
       <KeySessionsCard events={keys} />

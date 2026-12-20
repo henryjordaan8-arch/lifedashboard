@@ -15,8 +15,8 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import auth, calendar_feed, coach_export, demo, garmin, normalize, planner, readiness, scoring, sport
-from .config import BACKEND_DIR, Settings, calendar_sources, settings as default_settings
+from . import auth, calendar_feed, coach_export, demo, garmin, garmin_workouts, normalize, planner, readiness, scoring, sport
+from .config import BACKEND_DIR, Settings, calendar_sources, coach_sources, settings as default_settings
 from .store import Store
 
 log = logging.getLogger("lifedashboard")
@@ -41,6 +41,10 @@ class ManualTick(BaseModel):
     week_start: str
     goal_id: str
     done: bool
+
+
+class Confirm(BaseModel):
+    confirm: bool = False
 
 
 class SyncState:
@@ -230,6 +234,52 @@ def create_app(cfg: Settings = default_settings, store: Store | None = None) -> 
             extra,
             cfg.key_session_keywords,
         )
+
+    # ---- calendar to Garmin workouts (docs/garmin-workouts.md) ------------------------------
+    garmin_workouts.init(store)
+    demo_garmin = demo.DemoGarmin()
+
+    def workouts_client() -> Any:
+        """The data sync's own Garmin session (never a new login of its own)."""
+        if cfg.demo_mode:
+            return demo_garmin
+        if "client" not in client_holder:
+            client_holder["client"] = garmin.connect(cfg)
+        return client_holder["client"]
+
+    def coach_events(today: date) -> list[dict[str, Any]]:
+        start = today - timedelta(days=garmin_workouts.PAST_DAYS)
+        end = today + timedelta(days=garmin_workouts.WINDOW_DAYS + 1)
+        if cfg.demo_mode:
+            return demo.coach_events(start, end)
+        return calendar_feed.events(coach_sources(cfg), datetime.combine(start, datetime.min.time()),
+                                    datetime.combine(end, datetime.min.time()))
+
+    @app.get("/api/garmin-workouts")
+    def garmin_workout_rows() -> dict[str, Any]:
+        """Re-read the coach calendar and list its workouts. Never calls Garmin."""
+        configured = cfg.demo_mode or bool(coach_sources(cfg))
+        today = date.today()
+        if configured:
+            garmin_workouts.refresh(store, coach_events(today), today)
+        return {"configured": configured, "calendar_synced_at": datetime.now().isoformat(timespec="minutes"),
+                "rows": garmin_workouts.panel(store, today)}
+
+    @app.post("/api/garmin-workouts/send-new")
+    def garmin_workouts_send_new() -> dict[str, Any]:
+        return garmin_workouts.send_new(store, workouts_client, date.today())
+
+    @app.post("/api/garmin-workouts/{event_id:path}/{action}")
+    def garmin_workout_action(event_id: str, action: str) -> dict[str, Any]:
+        if action not in ("send", "update", "retry"):
+            raise HTTPException(404, "unknown action")
+        res = garmin_workouts.act(store, workouts_client, event_id, action)
+        res.pop("row", None)
+        return res
+
+    @app.delete("/api/garmin-workouts/{event_id:path}")
+    def garmin_workout_delete(event_id: str, body: Confirm) -> dict[str, Any]:
+        return garmin_workouts.act(store, workouts_client, event_id, "delete", confirm=body.confirm)
 
     @app.get("/api/activities")
     def activities(start: str, end: str) -> dict[str, Any]:
